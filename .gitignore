@@ -1,17 +1,4 @@
-# Arquivos compilados do Java
 *.class
-
-# Capturas reais de rede (privacidade e seguranca - nunca versionar)
-data/captures/*
-!data/captures/.gitkeep
-*.pcap
-*.pcapng
-*.cap
-
-# Variaveis de ambiente locais
-.env
-
-# Temporarios do sistema e IDEs
 .DS_Store
 Thumbs.db
 .idea/
