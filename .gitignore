@@ -1,0 +1,8 @@
+# Arquivos compilados do Java
+*.class
+
+# Documentos do Short Paper (nao subir no repositorio)
+*.pdf
+*.doc
+*PedroUtschler*
+artigo_para_pdf.html

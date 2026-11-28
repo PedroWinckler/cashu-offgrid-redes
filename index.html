@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cashu Off-Grid — Simulador de Pagamentos Offline (Tema 5)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-alt: #0b1220;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --blue: #38bdf8;
+    --blue-bg: rgba(56, 189, 248, 0.14);
+    --orange: #fb923c;
+    --orange-bg: rgba(251, 146, 60, 0.14);
+    --green: #4ade80;
+    --green-bg: rgba(74, 222, 128, 0.14);
+    --red: #f87171;
+    --red-bg: rgba(248, 113, 113, 0.16);
+    --yellow: #facc15;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  header {
+    background: #0b1220;
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0.2px;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .dot.offline { background: var(--red); }
+  .dot.preview { background: var(--yellow); }
+
+  .banner {
+    display: none;
+    background: rgba(250, 204, 21, 0.12);
+    border-bottom: 1px solid rgba(250, 204, 21, 0.35);
+    color: #fef08a;
+    padding: 8px 20px;
+    font-size: 13px;
+    text-align: center;
+  }
+  .banner.show { display: block; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1.05fr 1fr;
+    gap: 16px;
+    padding: 16px 20px 24px;
+    max-width: 1480px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1050px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card.alice { border-top: 4px solid var(--blue); }
+  .card.mint  { border-top: 4px solid var(--green); }
+  .card.bob   { border-top: 4px solid var(--orange); }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .card-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 2px 0 0;
+  }
+
+  .balance-box {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .balance-label { font-size: 12px; color: var(--muted); }
+  .balance-value { font-size: 24px; font-weight: 800; }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: #334155;
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform 0.06s ease, opacity 0.15s ease, background 0.15s ease;
+  }
+  button:hover { opacity: 0.92; }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-blue   { background: #0284c7; border-color: #38bdf8; }
+  .btn-green  { background: #16a34a; border-color: #4ade80; }
+  .btn-orange { background: #ea580c; border-color: #fb923c; }
+  .btn-red    { background: #dc2626; border-color: #f87171; }
+  .btn-ghost  { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-sm     { padding: 5px 9px; font-size: 12px; }
+
+  .toggle-net {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .toggle-net.online  { background: var(--green-bg); border: 1px solid #22c55e; color: #86efac; }
+  .toggle-net.offline { background: var(--red-bg);   border: 1px solid #ef4444; color: #fca5a5; }
+
+  .section-label {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--muted);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .token-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 310px;
+    overflow-y: auto;
+  }
+  .empty {
+    font-size: 12.5px;
+    color: var(--muted);
+    background: var(--panel-alt);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .token-item {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .token-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .token-code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    word-break: break-all;
+  }
+  .pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill-ok      { background: var(--green-bg);  color: var(--green); }
+  .pill-pending { background: var(--orange-bg); color: var(--orange); }
+  .pill-sent    { background: var(--blue-bg);   color: var(--blue); }
+  .pill-blocked { background: var(--red-bg);    color: var(--red); }
+
+  .token-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  input[type="text"], select {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: Consolas, monospace;
+  }
+  input[type="text"] { flex: 1; min-width: 0; }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .metric {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .metric .num { font-size: 20px; font-weight: 800; }
+  .metric .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .used-box {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    min-height: 54px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .used-chip {
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(248, 113, 113, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    color: #fecaca;
+  }
+
+  .log-box {
+    background: #020617;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    height: 230px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .log-line {
+    padding: 5px 7px;
+    border-radius: 5px;
+    border-left: 3px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    word-break: break-word;
+  }
+  .log-ok      { border-left-color: var(--green);  color: #bbf7d0; }
+  .log-offline { border-left-color: var(--orange); color: #fed7aa; }
+  .log-err     { border-left-color: var(--red);    color: #fecaca; background: rgba(248,113,113,0.1); }
+  .log-info    { border-left-color: var(--blue);   color: #bae6fd; }
+
+  .alert-box {
+    display: none;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .alert-box.show { display: block; }
+  .alert-ok  { background: var(--green-bg); border: 1px solid #22c55e; color: #86efac; }
+  .alert-err { background: var(--red-bg);   border: 1px solid #ef4444; color: #fecaca; }
+  .alert-off { background: var(--orange-bg);border: 1px solid #f97316; color: #fed7aa; }
+
+  /* Modal visual de QR Code (100% offline) */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.78);
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    max-width: 390px;
+    width: 100%;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .qr-wrap {
+    background: #ffffff;
+    padding: 14px;
+    border-radius: 10px;
+    display: inline-block;
+    margin: 0 auto;
+  }
+  .steps-bar {
+    max-width: 1480px;
+    margin: 12px auto 0;
+    padding: 0 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .step-tag {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 8px;
+  }
+  .step-tag b { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Tema 5 — A Economia: Pagamentos Offline com eCash (Cashu)</h1>
+    <p>Faculdade FANS • Redes de Computadores (Turma 02) • Júlio César e Pedro Winckler</p>
+  </div>
+  <div class="top-actions">
+    <span class="badge" id="server-badge">
+      <span class="dot" id="server-dot"></span>
+      <span id="server-status-text">Conectando ao Mint Java...</span>
+    </span>
+    <button class="btn-ghost btn-sm" onclick="resetarTudo()">Reiniciar Demo</button>
+  </div>
+</header>
+
+<div class="banner" id="preview-banner">
+  Modo Preview Local (arquivo aberto direto no navegador). Para gerar pacotes HTTP reais no <b>Wireshark</b>, execute <code>javac ServidorMintWeb.java</code> e <code>java ServidorMintWeb</code> e abra <code>http://localhost:8080</code>.
+</div>
+
+<div class="steps-bar">
+  <div class="step-tag"><b>1. Emissão:</b> Alice online no Wi-Fi emite R$ 50,00</div>
+  <div class="step-tag"><b>2. Offline:</b> Desligue o Wi-Fi de Alice e Bob → envie o token P2P (QR/BT)</div>
+  <div class="step-tag"><b>3. Conciliação:</b> Religue o Wi-Fi do Bob → valide no Mint</div>
+  <div class="step-tag"><b>4. Gasto Duplo:</b> Religue Alice → tente reusar o token antigo</div>
+</div>
+
+<main class="grid">
+
+  <!-- COLUNA 1: ALICE -->
+  <section class="card alice">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Usuária 1: Alice</h2>
+        <p class="card-sub">Pagadora • Cliente (Celular)</p>
+      </div>
+      <span class="pill pill-sent">PAGADOR</span>
+    </div>
+
+    <button class="toggle-net online" id="alice-net-btn" onclick="alternarRede('alice')">
+      <span id="alice-net-label">Wi-Fi Local (LAN): CONECTADO</span>
+      <span>Alternar</span>
+    </button>
+
+    <div class="balance-box">
+      <span class="balance-label">Saldo disponível na carteira</span>
+      <span class="balance-value" id="alice-saldo">R$ 0,00</span>
+    </div>
+
+    <div class="row">
+      <select id="valor-emissao" aria-label="Valor em Reais">
+        <option value="10">R$ 10,00</option>
+        <option value="20">R$ 20,00</option>
+        <option value="50" selected>R$ 50,00</option>
+        <option value="100">R$ 100,00</option>
+      </select>
+      <button class="btn-blue" style="flex:1" onclick="emitirParaAlice()">+ Emitir Token (Mint)</button>
+    </div>
+
+    <div class="alert-box" id="alice-alert"></div>
+
+    <div class="section-label">Tokens na carteira da Alice</div>
+    <div class="token-list" id="alice-tokens">
+      <div class="empty">Nenhum token ainda. Clique em <b>Emitir Token</b> na LAN Wi-Fi.</div>
+    </div>
+  </section>
+
+  <!-- COLUNA 2: SERVIDOR LOCAL (MINT) -->
+  <section class="card mint">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Servidor Local (Mint)</h2>
+        <p class="card-sub">Notebook Wi-Fi LAN • <code>192.168.1.10</code> (localhost:8080)</p>
+      </div>
+      <span class="pill pill-ok">JAVA MINT</span>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="num" style="color:var(--blue)" id="m-emitidos">0</div>
+        <div class="lbl">Emitidos</div>
+      </div>
+      <div class="metric">
+        <div class="num" style="color:var(--green)" id="m-conciliados">0</div>
+        <div class="lbl">Conciliados</div>
+      </div>
+      <div class="metric">
+        <div class="num" style="color:var(--red)" id="m-bloqueados">0</div>
+        <div class="lbl">Gastos Duplos</div>
+      </div>
+    </div>
+
+    <div class="section-label">Lista <code>tokensUsados</code> (códigos já invalidados)</div>
+    <div class="used-box" id="mint-usados">
+      <span style="font-size:12px;color:var(--muted)">Lista vazia — nenhum token conciliado ainda.</span>
+    </div>
+
+    <div class="section-label">Log de tráfego HTTP e eventos da rede</div>
+    <div class="log-box" id="network-log">
+      <div class="log-line log-info">[SISTEMA] Mint pronto. Emissões e conciliações geram tráfego HTTP real; trocas P2P geram ZERO pacotes na LAN.</div>
+    </div>
+  </section>
+
+  <!-- COLUNA 3: BOB -->
+  <section class="card bob">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Usuário 2: Bob</h2>
+        <p class="card-sub">Recebedor • Cliente (Celular)</p>
+      </div>
+      <span class="pill pill-pending">RECEBEDOR</span>
+    </div>
+
+    <button class="toggle-net online" id="bob-net-btn" onclick="alternarRede('bob')">
+      <span id="bob-net-label">Wi-Fi Local (LAN): CONECTADO</span>
+      <span>Alternar</span>
+    </button>
+
+    <div class="balance-box">
+      <span class="balance-label">Saldo confirmado (conciliado)</span>
+      <span class="balance-value" id="bob-saldo">R$ 0,00</span>
+    </div>
+
+    <div class="section-label">Receber token manualmente (colar texto)</div>
+    <div class="row">
+      <input type="text" id="bob-input" placeholder="cashuA_50BRL_xxxxxxxx">
+      <button class="btn-orange" onclick="bobReceberManual()">Receber</button>
+    </div>
+
+    <div class="alert-box" id="bob-alert"></div>
+
+    <div class="section-label">Tokens recebidos pelo Bob</div>
+    <div class="token-list" id="bob-tokens">
+      <div class="empty">Nenhum pagamento recebido ainda.</div>
+    </div>
+  </section>
+
+</main>
+
+<!-- MODAL QR CODE OFFLINE -->
+<div class="modal-backdrop" id="qr-modal">
+  <div class="modal">
+    <h3 style="margin:0;font-size:16px">Troca Offline P2P (QR Code / Bluetooth)</h3>
+    <p style="margin:0;font-size:12.5px;color:var(--muted)">
+      Sem comunicação com o servidor Mint — transferência direta entre dispositivos.
+    </p>
+    <div class="qr-wrap" id="qr-svg-container"></div>
+    <div class="token-code" id="qr-token-text" style="font-size:14px"></div>
+    <div style="font-size:12px;color:var(--muted)" id="qr-token-bytes"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn-orange" onclick="confirmarEntregaParaBob()">Bob leu o QR Code (Receber)</button>
+      <button class="btn-ghost" onclick="fecharModalQr()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const estado = {
+    modoPreview: window.location.protocol === 'file:',
+    rede: { alice: true, bob: true },
+    aliceTokens: [], // { token, valor, bytes, status: 'ativo'|'enviado'|'bloqueado' }
+    bobTokens: [],   // { token, valor, bytes, status: 'pendente'|'conciliado'|'bloqueado' }
+    qrPendente: null,
+    // Estado em memória apenas se aberto direto por file:// (sem o servidor Java)
+    mockUsados: [],
+    mockEmitidos: 0,
+    mockConciliados: 0,
+    mockBloqueados: 0
+  };
+
+  function horaAtual() {
+    return new Date().toLocaleTimeString('pt-BR', { hour12: false });
+  }
+
+  function addLog(tipo, texto) {
+    const box = document.getElementById('network-log');
+    const div = document.createElement('div');
+    div.className = 'log-line log-' + tipo;
+    div.textContent = '[' + horaAtual() + '] ' + texto;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function mostrarAlerta(quem, tipo, msg) {
+    const el = document.getElementById(quem + '-alert');
+    el.className = 'alert-box show alert-' + tipo;
+    el.textContent = msg;
+  }
+
+  function limparAlerta(quem) {
+    const el = document.getElementById(quem + '-alert');
+    el.className = 'alert-box';
+    el.textContent = '';
+  }
+
+  function alternarRede(quem) {
+    estado.rede[quem] = !estado.rede[quem];
+    const online = estado.rede[quem];
+    const btn = document.getElementById(quem + '-net-btn');
+    const lbl = document.getElementById(quem + '-net-label');
+    btn.className = 'toggle-net ' + (online ? 'online' : 'offline');
+    lbl.textContent = online
+      ? 'Wi-Fi Local (LAN): CONECTADO'
+      : 'MODO OFFLINE (Sem acesso ao Mint)';
+
+    const nome = quem === 'alice' ? 'Alice' : 'Bob';
+    addLog(online ? 'info' : 'offline',
+      nome + (online ? ' reconectou ao Wi-Fi local (rota para o Mint ativa).' : ' desconectou do Wi-Fi (fora do alcance do servidor).'));
+    limparAlerta(quem);
+  }
+
+  // API Wrapper: usa o servidor Java real em localhost:8080, ou fallback local se aberto via file://
+  async function chamarApi(caminho) {
+    if (!estado.modoPreview) {
+      const resp = await fetch(caminho, { cache: 'no-store' });
+      const data = await resp.json();
+      return { status: resp.status, data };
+    }
+    return simularBackendLocal(caminho);
+  }
+
+  function formatarReal(valor) {
+    return 'R$ ' + Number(valor || 0).toFixed(2).replace('.', ',');
+  }
+
+  function simularBackendLocal(caminho) {
+    const url = new URL('http://localhost' + caminho);
+    if (url.pathname === '/api/emitir') {
+      const valor = parseInt(url.searchParams.get('valor') || '50', 10);
+      const cod = Math.random().toString(16).substring(2, 10).padEnd(8, '0');
+      const token = 'cashuA_' + valor + 'BRL_' + cod;
+      estado.mockEmitidos++;
+      return { status: 200, data: { ok: true, token, codigo: cod, valor, bytes: token.length, tempoMs: 0.15 } };
+    }
+    if (url.pathname === '/api/conciliar') {
+      const texto = (url.searchParams.get('token') || '').trim();
+      const partes = texto.split('_');
+      if (partes.length !== 3 || !texto.startsWith('cashuA_') || !partes[1].endsWith('BRL')) {
+        return { status: 400, data: { ok: false, erro: 'INVALIDO', mensagem: 'Formato invalido. Use: cashuA_50BRL_xxxxxxxx', tempoMs: 0.08 } };
+      }
+      const valor = parseInt(partes[1].replace('BRL', ''), 10);
+      const cod = partes[2];
+      if (estado.mockUsados.includes(cod)) {
+        estado.mockBloqueados++;
+        return { status: 409, data: { ok: false, erro: 'GASTO_DUPLO', tokenAntigo: texto, bytes: 57, mensagem: 'ERRO: Esse token ja foi usado antes (Gasto Duplo bloqueado)!', tempoMs: 0.09 } };
+      }
+      estado.mockUsados.push(cod);
+      estado.mockConciliados++;
+      estado.mockEmitidos++;
+      const novoCod = Math.random().toString(16).substring(2, 10).padEnd(8, '0');
+      const novoToken = 'cashuA_' + valor + 'BRL_' + novoCod;
+      return { status: 200, data: { ok: true, tokenAntigo: texto, novoToken, codigo: novoCod, valor, bytes: novoToken.length, tempoMs: 0.18, mensagem: 'Token validado! Codigo antigo invalidado e novo token emitido.' } };
+    }
+    if (url.pathname === '/api/status') {
+      return { status: 200, data: { emitidos: estado.mockEmitidos, conciliados: estado.mockConciliados, bloqueados: estado.mockBloqueados, tokensUsados: estado.mockUsados } };
+    }
+    if (url.pathname === '/api/reset') {
+      estado.mockUsados = [];
+      estado.mockEmitidos = 0;
+      estado.mockConciliados = 0;
+      estado.mockBloqueados = 0;
+      return { status: 200, data: { ok: true } };
+    }
+    return { status: 404, data: {} };
+  }
+
+  async function atualizarStatusMint() {
+    try {
+      const { data } = await chamarApi('/api/status');
+      document.getElementById('m-emitidos').textContent = data.emitidos;
+      document.getElementById('m-conciliados').textContent = data.conciliados;
+      document.getElementById('m-bloqueados').textContent = data.bloqueados;
+
+      const box = document.getElementById('mint-usados');
+      if (!data.tokensUsados || data.tokensUsados.length === 0) {
+        box.innerHTML = '<span style="font-size:12px;color:var(--muted)">Lista vazia — nenhum token conciliado ainda.</span>';
+      } else {
+        box.innerHTML = data.tokensUsados.map(c => '<span class="used-chip">' + c + '</span>').join('');
+      }
+    } catch (e) {
+      addLog('err', 'Falha ao consultar /api/status no Mint.');
+    }
+  }
+
+  // ETAPA 1: EMISSÃO
+  async function emitirParaAlice() {
+    if (!estado.rede.alice) {
+      mostrarAlerta('alice', 'off', 'Alice está OFFLINE! Conecte ao Wi-Fi local para emitir fichas no Mint.');
+      addLog('offline', '[BLOQUEIO LOCAL] Alice tentou emitir token sem conexão com a LAN.');
+      return;
+    }
+    const valor = parseInt(document.getElementById('valor-emissao').value, 10);
+    const { status, data } = await chamarApi('/api/emitir?valor=' + valor);
+    if (status === 200 && data.ok) {
+      estado.aliceTokens.unshift({ token: data.token, valor: data.valor, bytes: data.bytes, status: 'ativo' });
+      mostrarAlerta('alice', 'ok', 'Emitido: ' + data.token + ' (' + data.bytes + ' bytes em ' + data.tempoMs + ' ms)');
+      addLog('ok', 'HTTP GET /api/emitir?valor=' + valor + ' -> 200 OK | ' + data.token + ' (' + data.bytes + ' B)');
+      renderizarTudo();
+      atualizarStatusMint();
+    }
+  }
+
+  // ETAPA 2: TROCA OFFLINE P2P (QR CODE / BLUETOOTH)
+  function abrirEnvioOffline(idx) {
+    const item = estado.aliceTokens[idx];
+    estado.qrPendente = { idx, item };
+    document.getElementById('qr-token-text').textContent = item.token;
+    document.getElementById('qr-token-bytes').textContent =
+      'Tamanho: ' + item.bytes + ' bytes (simulado) | ~230 bytes (Cashu real Base64)';
+    document.getElementById('qr-svg-container').innerHTML = gerarMatrizQrVisual(item.token);
+    document.getElementById('qr-modal').classList.add('open');
+  }
+
+  function fecharModalQr() {
+    document.getElementById('qr-modal').classList.remove('open');
+    estado.qrPendente = null;
+  }
+
+  function confirmarEntregaParaBob() {
+    if (!estado.qrPendente) return;
+    const { item } = estado.qrPendente;
+    item.status = 'enviado';
+
+    const jaExiste = estado.bobTokens.some(t => t.token === item.token);
+    if (!jaExiste) {
+      estado.bobTokens.unshift({ token: item.token, valor: item.valor, bytes: item.bytes, status: 'pendente' });
+    }
+
+    mostrarAlerta('alice', 'off', 'Token ' + item.token + ' enviado para Bob offline (P2P).');
+    mostrarAlerta('bob', 'off', 'Token recebido offline! Pendente até Bob voltar ao Wi-Fi e conciliar.');
+    addLog('offline', '[P2P OFFLINE - ZERO PACOTES NA LAN] Alice enviou ' + item.token + ' para Bob via QR Code/Bluetooth.');
+
+    fecharModalQr();
+    renderizarTudo();
+  }
+
+  function bobReceberManual() {
+    const input = document.getElementById('bob-input');
+    const texto = input.value.trim();
+    if (!texto.startsWith('cashuA_') || !texto.includes('BRL_')) {
+      mostrarAlerta('bob', 'err', 'Formato inválido! Exemplo esperado: cashuA_50BRL_a8f9d21b');
+      return;
+    }
+    const partes = texto.split('_');
+    const valor = parseInt((partes[1] || '0').replace('BRL', ''), 10) || 50;
+    estado.bobTokens.unshift({ token: texto, valor, bytes: texto.length, status: 'pendente' });
+    input.value = '';
+    mostrarAlerta('bob', 'off', 'Token ' + texto + ' salvo localmente como pendente.');
+    addLog('offline', '[P2P OFFLINE] Bob inseriu manualmente o token ' + texto + '.');
+    renderizarTudo();
+  }
+
+  // ETAPA 3: CONCILIAÇÃO (BOB)
+  async function conciliarBob(idx) {
+    if (!estado.rede.bob) {
+      mostrarAlerta('bob', 'off', 'Bob está OFFLINE! Religue o Wi-Fi local para conciliar o token no Mint.');
+      addLog('offline', '[BLOQUEIO LOCAL] Bob tentou conciliar sem conexão com o Mint.');
+      return;
+    }
+    const item = estado.bobTokens[idx];
+    const { status, data } = await chamarApi('/api/conciliar?token=' + encodeURIComponent(item.token));
+
+    if (status === 200 && data.ok) {
+      item.token = data.novoToken;
+      item.bytes = data.bytes;
+      item.status = 'conciliado';
+      mostrarAlerta('bob', 'ok', 'Conciliado! Novo token seguro: ' + data.novoToken + ' (' + data.tempoMs + ' ms)');
+      addLog('ok', 'HTTP GET /api/conciliar -> 200 OK | Antigo invalidado, novo: ' + data.novoToken);
+    } else {
+      item.status = 'bloqueado';
+      mostrarAlerta('bob', 'err', data.mensagem || 'Token rejeitado pelo Mint!');
+      addLog('err', 'HTTP GET /api/conciliar -> ' + status + ' CONFLICT | ' + (data.mensagem || 'Gasto duplo!'));
+    }
+    renderizarTudo();
+    atualizarStatusMint();
+  }
+
+  // ETAPA 4: TESTE DE GASTO DUPLO (ALICE TENTA REUTILIZAR TOKEN ANTIGO)
+  async function tentarGastoDuploAlice(idx) {
+    if (!estado.rede.alice) {
+      mostrarAlerta('alice', 'off', 'Religue o Wi-Fi da Alice para enviar o token antigo ao Mint e testar o bloqueio.');
+      return;
+    }
+    const item = estado.aliceTokens[idx];
+    const { status, data } = await chamarApi('/api/conciliar?token=' + encodeURIComponent(item.token));
+
+    if (status === 409 || !data.ok) {
+      item.status = 'bloqueado';
+      mostrarAlerta('alice', 'err', data.mensagem || 'GASTO DUPLO BLOQUEADO PELO MINT!');
+      addLog('err', 'HTTP GET /api/conciliar?token=' + item.token + ' -> 409 CONFLICT | GASTO DUPLO BLOQUEADO!');
+    } else {
+      item.token = data.novoToken;
+      item.status = 'ativo';
+      mostrarAlerta('alice', 'ok', 'Alice conciliou ANTES do Bob! Novo token: ' + data.novoToken + ' (agora o do Bob falhará!)');
+      addLog('ok', 'HTTP GET /api/conciliar -> 200 OK | Alice resgatou antes do Bob! Token antigo invalidado.');
+    }
+    renderizarTudo();
+    atualizarStatusMint();
+  }
+
+  async function resetarTudo() {
+    await chamarApi('/api/reset');
+    estado.aliceTokens = [];
+    estado.bobTokens = [];
+    estado.rede.alice = true;
+    estado.rede.bob = true;
+    document.getElementById('alice-net-btn').className = 'toggle-net online';
+    document.getElementById('alice-net-label').textContent = 'Wi-Fi Local (LAN): CONECTADO';
+    document.getElementById('bob-net-btn').className = 'toggle-net online';
+    document.getElementById('bob-net-label').textContent = 'Wi-Fi Local (LAN): CONECTADO';
+    limparAlerta('alice');
+    limparAlerta('bob');
+    document.getElementById('network-log').innerHTML = '';
+    addLog('info', '[SISTEMA] Simulação reiniciada. Pronto para apresentar!');
+    renderizarTudo();
+    atualizarStatusMint();
+  }
+
+  function renderizarTudo() {
+    // Saldo Alice (tokens ativos)
+    const saldoAlice = estado.aliceTokens.filter(t => t.status === 'ativo').reduce((s, t) => s + t.valor, 0);
+    document.getElementById('alice-saldo').textContent = formatarReal(saldoAlice);
+
+    const aliceBox = document.getElementById('alice-tokens');
+    if (estado.aliceTokens.length === 0) {
+      aliceBox.innerHTML = '<div class="empty">Nenhum token ainda. Clique em <b>Emitir Token</b> na LAN Wi-Fi.</div>';
+    } else {
+      aliceBox.innerHTML = estado.aliceTokens.map((t, idx) => {
+        const pill =
+          t.status === 'ativo' ? '<span class="pill pill-ok">Válido</span>' :
+          t.status === 'enviado' ? '<span class="pill pill-sent">Enviado ao Bob</span>' :
+          '<span class="pill pill-blocked">Bloqueado (Gasto)</span>';
+        return `
+          <div class="token-item">
+            <div class="token-top">
+              <span class="token-code">${t.token}</span>
+              ${pill}
+            </div>
+            <div class="token-meta">Valor: ${formatarReal(t.valor)} • Tamanho: ${t.bytes} bytes</div>
+            <div class="row">
+              <button class="btn-orange btn-sm" onclick="abrirEnvioOffline(${idx})">Enviar Offline (QR/BT)</button>
+              <button class="btn-red btn-sm" onclick="tentarGastoDuploAlice(${idx})">Tentar Gasto Duplo</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // Saldo Bob (apenas conciliados)
+    const saldoBob = estado.bobTokens.filter(t => t.status === 'conciliado').reduce((s, t) => s + t.valor, 0);
+    document.getElementById('bob-saldo').textContent = formatarReal(saldoBob);
+
+    const bobBox = document.getElementById('bob-tokens');
+    if (estado.bobTokens.length === 0) {
+      bobBox.innerHTML = '<div class="empty">Nenhum pagamento recebido ainda.</div>';
+    } else {
+      bobBox.innerHTML = estado.bobTokens.map((t, idx) => {
+        const pill =
+          t.status === 'pendente' ? '<span class="pill pill-pending">Pendente (Offline)</span>' :
+          t.status === 'conciliado' ? '<span class="pill pill-ok">Conciliado (Swap OK)</span>' :
+          '<span class="pill pill-blocked">Rejeitado (Já Gasto)</span>';
+        const btn = t.status === 'pendente'
+          ? `<button class="btn-green btn-sm" onclick="conciliarBob(${idx})">Conciliar no Mint (Swap)</button>`
+          : '';
+        return `
+          <div class="token-item">
+            <div class="token-top">
+              <span class="token-code">${t.token}</span>
+              ${pill}
+            </div>
+            <div class="token-meta">Valor: ${formatarReal(t.valor)} • Tamanho: ${t.bytes} bytes</div>
+            ${btn ? '<div class="row">' + btn + '</div>' : ''}
+          </div>`;
+      }).join('');
+    }
+  }
+
+  // Gera uma matriz visual estilo QR Code determinística (100% offline, sem bibliotecas externas)
+  function gerarMatrizQrVisual(texto) {
+    const size = 21;
+    let hash = 2166136261;
+    for (let i = 0; i < texto.length; i++) {
+      hash ^= texto.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const isFinder = (r, c) =>
+      (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+    const finderBit = (r, c) => {
+      const rr = r >= size - 7 ? r - (size - 7) : r;
+      const cc = c >= size - 7 ? c - (size - 7) : c;
+      if (rr === 0 || rr === 6 || cc === 0 || cc === 6) return true;
+      if (rr >= 2 && rr <= 4 && cc >= 2 && cc <= 4) return true;
+      return false;
+    };
+
+    let rects = '';
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        let on = false;
+        if (isFinder(r, c)) {
+          on = finderBit(r, c);
+        } else {
+          hash = Math.imul(hash ^ (r * 31 + c * 17), 16777619);
+          on = ((hash >>> 0) % 100) < 48;
+        }
+        if (on) {
+          rects += `<rect x="${c * 8}" y="${r * 8}" width="8" height="8" fill="#0f172a"/>`;
+        }
+      }
+    }
+    return `<svg width="168" height="168" viewBox="0 0 ${size * 8} ${size * 8}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+  }
+
+  // Inicialização
+  (async function init() {
+    const dot = document.getElementById('server-dot');
+    const txt = document.getElementById('server-status-text');
+    if (estado.modoPreview) {
+      dot.className = 'dot preview';
+      txt.textContent = 'Preview Local (HTML)';
+      document.getElementById('preview-banner').classList.add('show');
+    } else {
+      try {
+        await atualizarStatusMint();
+        dot.className = 'dot';
+        txt.textContent = 'Mint Java Online (localhost:8080)';
+      } catch (e) {
+        estado.modoPreview = true;
+        dot.className = 'dot preview';
+        txt.textContent = 'Preview Local (Mint offline)';
+        document.getElementById('preview-banner').classList.add('show');
+      }
+    }
+    renderizarTudo();
+  })();
+</script>
+</body>
+</html>
