@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cashu Off-Grid — Simulador de Pagamentos Offline (Tema 5)</title>
+<title>Cashu Off-Grid + #PAINEL_WSHARK — Júlio César e Pedro Winckler</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -21,6 +21,8 @@
     --red: #f87171;
     --red-bg: rgba(248, 113, 113, 0.16);
     --yellow: #facc15;
+    --violet: #a78bfa;
+    --violet-bg: rgba(167, 139, 250, 0.14);
   }
 
   * { box-sizing: border-box; }
@@ -42,22 +44,49 @@
     align-items: center;
     gap: 12px;
   }
-  .brand h1 {
-    margin: 0;
-    font-size: 18px;
-    letter-spacing: 0.2px;
-  }
-  .brand p {
-    margin: 2px 0 0;
-    font-size: 12.5px;
-    color: var(--muted);
-  }
-  .top-actions {
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.2px; }
+  .brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  .nav-tabs {
+    background: #09101d;
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
     display: flex;
+    gap: 8px;
     flex-wrap: wrap;
+  }
+  .nav-tab {
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    color: var(--muted);
+    padding: 12px 16px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
     align-items: center;
     gap: 8px;
   }
+  .nav-tab:hover { color: var(--text); opacity: 1; }
+  .nav-tab.active {
+    color: var(--blue);
+    border-bottom-color: var(--blue);
+    background: rgba(56, 189, 248, 0.06);
+  }
+  .tab-badge {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
   .badge {
     display: inline-flex;
     align-items: center;
@@ -69,12 +98,7 @@
     border: 1px solid var(--border);
     background: var(--panel);
   }
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--green);
-  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
   .dot.offline { background: var(--red); }
   .dot.preview { background: var(--yellow); }
 
@@ -97,8 +121,31 @@
     max-width: 1480px;
     margin: 0 auto;
   }
+  .wshark-wrap {
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 16px 20px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .wshark-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .wshark-two {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 16px;
+  }
+  .wshark-equal {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
   @media (max-width: 1050px) {
-    .grid { grid-template-columns: 1fr; }
+    .grid, .wshark-metrics, .wshark-two, .wshark-equal { grid-template-columns: 1fr; }
   }
 
   .card {
@@ -113,23 +160,14 @@
   .card.alice { border-top: 4px solid var(--blue); }
   .card.mint  { border-top: 4px solid var(--green); }
   .card.bob   { border-top: 4px solid var(--orange); }
+  .card.ws-blue   { border-top: 3px solid var(--blue); }
+  .card.ws-green  { border-top: 3px solid var(--green); }
+  .card.ws-orange { border-top: 3px solid var(--orange); }
+  .card.ws-violet { border-top: 3px solid var(--violet); }
 
-  .card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-  .card-title {
-    font-size: 16px;
-    font-weight: 700;
-    margin: 0;
-  }
-  .card-sub {
-    font-size: 12px;
-    color: var(--muted);
-    margin: 2px 0 0;
-  }
+  .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card-title { font-size: 16px; font-weight: 700; margin: 0; }
+  .card-sub { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
 
   .balance-box {
     background: var(--panel-alt);
@@ -143,12 +181,7 @@
   .balance-label { font-size: 12px; color: var(--muted); }
   .balance-value { font-size: 24px; font-weight: 800; }
 
-  .row {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
   button {
     cursor: pointer;
@@ -169,6 +202,7 @@
   .btn-green  { background: #16a34a; border-color: #4ade80; }
   .btn-orange { background: #ea580c; border-color: #fb923c; }
   .btn-red    { background: #dc2626; border-color: #f87171; }
+  .btn-violet { background: #6d28d9; border-color: #a78bfa; }
   .btn-ghost  { background: transparent; border-color: var(--border); color: var(--muted); }
   .btn-sm     { padding: 5px 9px; font-size: 12px; }
 
@@ -194,13 +228,7 @@
     margin-top: 2px;
   }
 
-  .token-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-height: 310px;
-    overflow-y: auto;
-  }
+  .token-list { display: flex; flex-direction: column; gap: 8px; max-height: 310px; overflow-y: auto; }
   .empty {
     font-size: 12.5px;
     color: var(--muted);
@@ -220,37 +248,17 @@
     flex-direction: column;
     gap: 8px;
   }
-  .token-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-  }
-  .token-code {
-    font-family: Consolas, "Courier New", monospace;
-    font-size: 13px;
-    font-weight: 700;
-    color: #e2e8f0;
-    word-break: break-all;
-  }
-  .pill {
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
+  .token-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .token-code { font-family: Consolas, "Courier New", monospace; font-size: 13px; font-weight: 700; color: #e2e8f0; word-break: break-all; }
+  .pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
   .pill-ok      { background: var(--green-bg);  color: var(--green); }
   .pill-pending { background: var(--orange-bg); color: var(--orange); }
   .pill-sent    { background: var(--blue-bg);   color: var(--blue); }
   .pill-blocked { background: var(--red-bg);    color: var(--red); }
+  .pill-violet  { background: var(--violet-bg); color: var(--violet); }
+  .token-meta { font-size: 11.5px; color: var(--muted); }
 
-  .token-meta {
-    font-size: 11.5px;
-    color: var(--muted);
-  }
-
-  input[type="text"], select {
+  input[type="text"], input[type="number"], select {
     background: var(--panel-alt);
     border: 1px solid var(--border);
     color: var(--text);
@@ -261,18 +269,8 @@
   }
   input[type="text"] { flex: 1; min-width: 0; }
 
-  .metrics {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-  .metric {
-    background: var(--panel-alt);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px 8px;
-    text-align: center;
-  }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .metric { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 8px; text-align: center; }
   .metric .num { font-size: 20px; font-weight: 800; }
   .metric .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
@@ -310,31 +308,18 @@
     flex-direction: column;
     gap: 6px;
   }
-  .log-line {
-    padding: 5px 7px;
-    border-radius: 5px;
-    border-left: 3px solid var(--border);
-    background: rgba(255,255,255,0.03);
-    word-break: break-word;
-  }
+  .log-line { padding: 5px 7px; border-radius: 5px; border-left: 3px solid var(--border); background: rgba(255,255,255,0.03); word-break: break-word; }
   .log-ok      { border-left-color: var(--green);  color: #bbf7d0; }
   .log-offline { border-left-color: var(--orange); color: #fed7aa; }
   .log-err     { border-left-color: var(--red);    color: #fecaca; background: rgba(248,113,113,0.1); }
   .log-info    { border-left-color: var(--blue);   color: #bae6fd; }
 
-  .alert-box {
-    display: none;
-    padding: 10px 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 700;
-  }
+  .alert-box { display: none; padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; }
   .alert-box.show { display: block; }
   .alert-ok  { background: var(--green-bg); border: 1px solid #22c55e; color: #86efac; }
   .alert-err { background: var(--red-bg);   border: 1px solid #ef4444; color: #fecaca; }
   .alert-off { background: var(--orange-bg);border: 1px solid #f97316; color: #fed7aa; }
 
-  /* Modal visual de QR Code (100% offline) */
   .modal-backdrop {
     display: none;
     position: fixed;
@@ -351,20 +336,15 @@
     border: 1px solid var(--border);
     border-radius: 14px;
     padding: 20px;
-    max-width: 390px;
+    max-width: 440px;
     width: 100%;
     text-align: center;
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
-  .qr-wrap {
-    background: #ffffff;
-    padding: 14px;
-    border-radius: 10px;
-    display: inline-block;
-    margin: 0 auto;
-  }
+  .qr-wrap { background: #ffffff; padding: 14px; border-radius: 10px; display: inline-block; margin: 0 auto; }
+
   .steps-bar {
     max-width: 1480px;
     margin: 12px auto 0;
@@ -375,155 +355,513 @@
     font-size: 12px;
     color: var(--muted);
   }
-  .step-tag {
+  .step-tag { background: var(--panel); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; }
+  .step-tag b { color: var(--text); }
+
+  /* Estilos especificos do #PAINEL_WSHARK */
+  .ws-hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(109, 40, 217, 0.12));
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .ws-hero h2 { margin: 0; font-size: 19px; }
+  .ws-hero p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .ws-kpi {
     background: var(--panel);
     border: 1px solid var(--border);
-    padding: 5px 10px;
-    border-radius: 8px;
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
-  .step-tag b { color: var(--text); }
+  .ws-kpi .kpi-val { font-size: 26px; font-weight: 800; }
+  .ws-kpi .kpi-lbl { font-size: 12px; color: var(--muted); }
+  .ws-kpi .kpi-sub { font-size: 11px; color: #64748b; }
+
+  .ws-chart-box {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 210px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ws-donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .proto-legend { display: flex; flex-direction: column; gap: 6px; min-width: 170px; }
+  .proto-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; }
+  .proto-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 6px; }
+
+  .finding-card {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--orange);
+    border-radius: 8px;
+    padding: 11px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.08s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .finding-card:hover { border-color: var(--blue); transform: translateY(-1px); }
+  .finding-card.sev-critical, .finding-card.sev-high { border-left-color: var(--red); }
+  .finding-card.sev-medium { border-left-color: var(--orange); }
+  .finding-card.sev-low { border-left-color: var(--blue); }
+
+  .pkt-table-wrap {
+    max-height: 290px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #020617;
+  }
+  table.pkt-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+  }
+  table.pkt-table th, table.pkt-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #1e293b;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.pkt-table th { position: sticky; top: 0; background: #0f172a; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+  table.pkt-table tr.pkt-row { cursor: pointer; }
+  table.pkt-table tr.pkt-row:hover { background: rgba(56, 189, 248, 0.12); }
+  table.pkt-table tr.pkt-row.selected { background: rgba(56, 189, 248, 0.22); }
+
+  .payload-box {
+    background: #020617;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 150px;
+    overflow-y: auto;
+    color: #cbd5e1;
+  }
+
+  .lan-chip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 8px;
+  }
+  .lan-chip {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+
+  /* Gaveta Forense de Evidencias (Evidence Drawer) */
+  .drawer-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.7);
+    z-index: 60;
+  }
+  .drawer-backdrop.open { display: block; }
+  .evidence-drawer {
+    position: fixed;
+    top: 0;
+    right: -520px;
+    width: min(500px, 96vw);
+    height: 100vh;
+    background: #0b1220;
+    border-left: 1px solid var(--border);
+    z-index: 70;
+    padding: 20px;
+    overflow-y: auto;
+    transition: right 0.22s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .evidence-drawer.open { right: 0; }
+  .code-copy-box {
+    background: #020617;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    color: #bae6fd;
+    word-break: break-all;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .consent-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .rule-note {
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 12px;
+    color: #bae6fd;
+  }
 </style>
 </head>
 <body>
 
 <header>
   <div class="brand">
-    <h1>Tema 5 — A Economia: Pagamentos Offline com eCash (Cashu)</h1>
-    <p>Faculdade FANS • Redes de Computadores (Turma 02) • Júlio César e Pedro Winckler</p>
+    <h1>Cashu Off-Grid (Tema 5) + #PAINEL_WSHARK</h1>
+    <p>Faculdade FANS • Redes de Computadores (Turma 02) • Prof. Jhones Sena • Júlio César e Pedro Winckler</p>
   </div>
   <div class="top-actions">
     <span class="badge" id="server-badge">
       <span class="dot" id="server-dot"></span>
-      <span id="server-status-text">Conectando ao Mint Java...</span>
+      <span id="server-status-text">Conectando ao Servidor Java...</span>
+    </span>
+    <span class="badge" id="mcp-badge">
+      <span class="dot preview" id="mcp-dot"></span>
+      <span id="mcp-badge-text">Wireshark MCP: verificando...</span>
     </span>
     <button class="btn-ghost btn-sm" onclick="resetarTudo()">Reiniciar Demo</button>
   </div>
 </header>
 
+<nav class="nav-tabs" aria-label="Módulos do projeto">
+  <button class="nav-tab active" id="tab-btn-cashu" onclick="trocarAba('cashu')">
+    Tema 5 — Economia Off-Grid (Cashu)
+  </button>
+  <button class="nav-tab" id="tab-btn-wshark" onclick="trocarAba('wshark')">
+    #PAINEL_WSHARK — Observatório Wireshark MCP
+    <span class="tab-badge" id="tab-mint-pkts">0 reqs no Mint</span>
+  </button>
+</nav>
+
 <div class="banner" id="preview-banner">
-  Modo Preview Local (arquivo aberto direto no navegador). Para gerar pacotes HTTP reais no <b>Wireshark</b>, execute <code>javac ServidorMintWeb.java</code> e <code>java ServidorMintWeb</code> e abra <code>http://localhost:8080</code>.
+  Modo Preview Local (arquivo aberto direto via file://). Para gerar capturas <b>.pcap reais</b> e conectar ao <b>Wireshark MCP</b>, execute <code>javac ServidorMintWeb.java PcapEngine.java WiresharkMcpBridge.java</code> e <code>java ServidorMintWeb</code> e abra <code>http://127.0.0.1:8080</code>.
 </div>
 
-<div class="steps-bar">
-  <div class="step-tag"><b>1. Emissão:</b> Alice online no Wi-Fi emite R$ 50,00</div>
-  <div class="step-tag"><b>2. Offline:</b> Desligue o Wi-Fi de Alice e Bob → envie o token P2P (QR/BT)</div>
-  <div class="step-tag"><b>3. Conciliação:</b> Religue o Wi-Fi do Bob → valide no Mint</div>
-  <div class="step-tag"><b>4. Gasto Duplo:</b> Religue Alice → tente reusar o token antigo</div>
+<!-- ====================================================================== -->
+<!-- ABA 1: TEMA 5 — ECONOMIA OFF-GRID (CASHU MINT)                         -->
+<!-- ====================================================================== -->
+<div class="tab-panel active" id="panel-cashu">
+  <div class="steps-bar">
+    <div class="step-tag"><b>1. Emissão:</b> Alice online no Wi-Fi emite R$ 50,00</div>
+    <div class="step-tag"><b>2. Offline:</b> Desligue o Wi-Fi de Alice e Bob → envie o token P2P (QR/BT)</div>
+    <div class="step-tag"><b>3. Conciliação:</b> Religue o Wi-Fi do Bob → valide no Mint</div>
+    <div class="step-tag"><b>4. Gasto Duplo:</b> Religue Alice → tente reusar o token antigo</div>
+    <div class="step-tag"><b>5. Auditoria:</b> Abra <b>#PAINEL_WSHARK</b> e analise o <code>.pcap</code> real gerado!</div>
+  </div>
+
+  <main class="grid">
+    <!-- COLUNA 1: ALICE -->
+    <section class="card alice">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Usuária 1: Alice</h2>
+          <p class="card-sub">Pagadora • Cliente (Celular)</p>
+        </div>
+        <span class="pill pill-sent">PAGADOR</span>
+      </div>
+
+      <button class="toggle-net online" id="alice-net-btn" onclick="alternarRede('alice')">
+        <span id="alice-net-label">Wi-Fi Local (LAN): CONECTADO</span>
+        <span>Alternar</span>
+      </button>
+
+      <div class="balance-box">
+        <span class="balance-label">Saldo disponível na carteira</span>
+        <span class="balance-value" id="alice-saldo">R$ 0,00</span>
+      </div>
+
+      <div class="row">
+        <select id="valor-emissao" aria-label="Valor em Reais">
+          <option value="10">R$ 10,00</option>
+          <option value="20">R$ 20,00</option>
+          <option value="50" selected>R$ 50,00</option>
+          <option value="100">R$ 100,00</option>
+        </select>
+        <button class="btn-blue" style="flex:1" onclick="emitirParaAlice()">+ Emitir Token (Mint)</button>
+      </div>
+
+      <div class="alert-box" id="alice-alert"></div>
+
+      <div class="section-label">Tokens na carteira da Alice</div>
+      <div class="token-list" id="alice-tokens">
+        <div class="empty">Nenhum token ainda. Clique em <b>Emitir Token</b> na LAN Wi-Fi.</div>
+      </div>
+    </section>
+
+    <!-- COLUNA 2: SERVIDOR LOCAL (MINT) -->
+    <section class="card mint">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Servidor Local (Mint)</h2>
+          <p class="card-sub">Notebook Wi-Fi LAN • <code>127.0.0.1:8080</code></p>
+        </div>
+        <span class="pill pill-ok">JAVA MINT</span>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="num" style="color:var(--blue)" id="m-emitidos">0</div>
+          <div class="lbl">Emitidos</div>
+        </div>
+        <div class="metric">
+          <div class="num" style="color:var(--green)" id="m-conciliados">0</div>
+          <div class="lbl">Conciliados</div>
+        </div>
+        <div class="metric">
+          <div class="num" style="color:var(--red)" id="m-bloqueados">0</div>
+          <div class="lbl">Gastos Duplos</div>
+        </div>
+      </div>
+
+      <div class="section-label">Lista <code>tokensUsados</code> (códigos já invalidados)</div>
+      <div class="used-box" id="mint-usados">
+        <span style="font-size:12px;color:var(--muted)">Lista vazia — nenhum token conciliado ainda.</span>
+      </div>
+
+      <div class="section-label">Log de tráfego HTTP e eventos da rede</div>
+      <div class="log-box" id="network-log">
+        <div class="log-line log-info">[SISTEMA] Mint pronto. Emissões e conciliações geram tráfego HTTP real gravado em .pcap; trocas P2P geram ZERO pacotes na LAN.</div>
+      </div>
+
+      <button class="btn-violet" onclick="irEAnalisarMint()">Auditar tráfego do Mint no #PAINEL_WSHARK →</button>
+    </section>
+
+    <!-- COLUNA 3: BOB -->
+    <section class="card bob">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Usuário 2: Bob</h2>
+          <p class="card-sub">Recebedor • Cliente (Celular)</p>
+        </div>
+        <span class="pill pill-pending">RECEBEDOR</span>
+      </div>
+
+      <button class="toggle-net online" id="bob-net-btn" onclick="alternarRede('bob')">
+        <span id="bob-net-label">Wi-Fi Local (LAN): CONECTADO</span>
+        <span>Alternar</span>
+      </button>
+
+      <div class="balance-box">
+        <span class="balance-label">Saldo confirmado (conciliado)</span>
+        <span class="balance-value" id="bob-saldo">R$ 0,00</span>
+      </div>
+
+      <div class="section-label">Receber token manualmente (colar texto)</div>
+      <div class="row">
+        <input type="text" id="bob-input" placeholder="cashuA_50BRL_xxxxxxxx">
+        <button class="btn-orange" onclick="bobReceberManual()">Receber</button>
+      </div>
+
+      <div class="alert-box" id="bob-alert"></div>
+
+      <div class="section-label">Tokens recebidos pelo Bob</div>
+      <div class="token-list" id="bob-tokens">
+        <div class="empty">Nenhum pagamento recebido ainda.</div>
+      </div>
+    </section>
+  </main>
 </div>
 
-<main class="grid">
+<!-- ====================================================================== -->
+<!-- ABA 2: #PAINEL_WSHARK — OBSERVATORIO DE REDE & WIRESHARK MCP           -->
+<!-- ====================================================================== -->
+<div class="tab-panel" id="panel-wshark">
+  <div class="wshark-wrap">
 
-  <!-- COLUNA 1: ALICE -->
-  <section class="card alice">
-    <div class="card-header">
+    <section class="ws-hero">
       <div>
-        <h2 class="card-title">Usuária 1: Alice</h2>
-        <p class="card-sub">Pagadora • Cliente (Celular)</p>
+        <div class="section-label" id="ws-eyebrow">OBSERVATÓRIO BLUE TEAM · AGUARDANDO CAPTURA</div>
+        <h2>#PAINEL_WSHARK — Análise Forense de Tráfego e Wireshark MCP</h2>
+        <p id="ws-subtitle">Rigor baseado em evidências: nenhum alerta é inventado antes de analisar pacotes reais. Integra captura do Mint Cashu em <code>.pcap</code>, upload de PCAP externo, descoberta passiva ARP e gateway JSON-RPC stdio para o <b>Wireshark MCP</b>.</p>
       </div>
-      <span class="pill pill-sent">PAGADOR</span>
-    </div>
-
-    <button class="toggle-net online" id="alice-net-btn" onclick="alternarRede('alice')">
-      <span id="alice-net-label">Wi-Fi Local (LAN): CONECTADO</span>
-      <span>Alternar</span>
-    </button>
-
-    <div class="balance-box">
-      <span class="balance-label">Saldo disponível na carteira</span>
-      <span class="balance-value" id="alice-saldo">R$ 0,00</span>
-    </div>
-
-    <div class="row">
-      <select id="valor-emissao" aria-label="Valor em Reais">
-        <option value="10">R$ 10,00</option>
-        <option value="20">R$ 20,00</option>
-        <option value="50" selected>R$ 50,00</option>
-        <option value="100">R$ 100,00</option>
-      </select>
-      <button class="btn-blue" style="flex:1" onclick="emitirParaAlice()">+ Emitir Token (Mint)</button>
-    </div>
-
-    <div class="alert-box" id="alice-alert"></div>
-
-    <div class="section-label">Tokens na carteira da Alice</div>
-    <div class="token-list" id="alice-tokens">
-      <div class="empty">Nenhum token ainda. Clique em <b>Emitir Token</b> na LAN Wi-Fi.</div>
-    </div>
-  </section>
-
-  <!-- COLUNA 2: SERVIDOR LOCAL (MINT) -->
-  <section class="card mint">
-    <div class="card-header">
-      <div>
-        <h2 class="card-title">Servidor Local (Mint)</h2>
-        <p class="card-sub">Notebook Wi-Fi LAN • <code>192.168.1.10</code> (localhost:8080)</p>
+      <div class="row">
+        <button class="btn-blue" onclick="analisarPcapDoMint()">Capturar &amp; Analisar PCAP do Mint</button>
+        <label class="btn-violet" style="padding:9px 12px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid #a78bfa">
+          Enviar .pcap
+          <input type="file" id="ws-upload-input" accept=".pcap,.pcapng,.cap" style="display:none" onchange="enviarArquivoPcap(this)">
+        </label>
+        <button class="btn-green" id="ws-download-btn" disabled onclick="baixarPcapAtual()">Baixar .pcap</button>
       </div>
-      <span class="pill pill-ok">JAVA MINT</span>
-    </div>
+    </section>
 
-    <div class="metrics">
-      <div class="metric">
-        <div class="num" style="color:var(--blue)" id="m-emitidos">0</div>
-        <div class="lbl">Emitidos</div>
+    <div class="alert-box" id="ws-alert"></div>
+
+    <!-- CONTROLES DE REDE LOCAL (COM CONSENTIMENTO OBRIGATORIO) -->
+    <section class="card ws-green">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Presença na Rede Local (ARP) &amp; Captura ao Vivo (Wireshark MCP)</h3>
+          <p class="card-sub" id="ws-mcp-detail">Verificando disponibilidade do servidor Wireshark MCP...</p>
+        </div>
+        <span class="pill pill-sent" id="ws-current-file">Nenhuma captura analisada</span>
       </div>
-      <div class="metric">
-        <div class="num" style="color:var(--green)" id="m-conciliados">0</div>
-        <div class="lbl">Conciliados</div>
+      <div class="row" style="justify-content:space-between">
+        <label class="consent-label">
+          <input type="checkbox" id="ws-consent-check">
+          <span><b>Confirmo autorização:</b> tenho permissão para observar/capturar tráfego nesta rede local.</span>
+        </label>
+        <div class="row">
+          <button class="btn-orange btn-sm" onclick="observarDispositivosLan(false)">Observar Dispositivos (ARP)</button>
+          <button class="btn-blue btn-sm" onclick="observarDispositivosLan(true)">Gerar PCAP da LAN &amp; Analisar</button>
+          <button class="btn-ghost btn-sm" onclick="abrirModalLiveCapture()">Captura ao Vivo (MCP)</button>
+        </div>
       </div>
-      <div class="metric">
-        <div class="num" style="color:var(--red)" id="m-bloqueados">0</div>
-        <div class="lbl">Gastos Duplos</div>
+      <div id="ws-lan-devices-area">
+        <div class="empty">Nenhum dispositivo observado ainda. Marque a autorização acima e clique em <b>Observar Dispositivos (ARP)</b>.</div>
       </div>
-    </div>
+    </section>
 
-    <div class="section-label">Lista <code>tokensUsados</code> (códigos já invalidados)</div>
-    <div class="used-box" id="mint-usados">
-      <span style="font-size:12px;color:var(--muted)">Lista vazia — nenhum token conciliado ainda.</span>
-    </div>
-
-    <div class="section-label">Log de tráfego HTTP e eventos da rede</div>
-    <div class="log-box" id="network-log">
-      <div class="log-line log-info">[SISTEMA] Mint pronto. Emissões e conciliações geram tráfego HTTP real; trocas P2P geram ZERO pacotes na LAN.</div>
-    </div>
-  </section>
-
-  <!-- COLUNA 3: BOB -->
-  <section class="card bob">
-    <div class="card-header">
-      <div>
-        <h2 class="card-title">Usuário 2: Bob</h2>
-        <p class="card-sub">Recebedor • Cliente (Celular)</p>
+    <!-- 4 METRICAS PRINCIPAIS (ESTADO LIMPO ATE ANALISAR) -->
+    <section class="wshark-metrics">
+      <div class="ws-kpi">
+        <span class="kpi-lbl">PACOTES OBSERVADOS</span>
+        <span class="kpi-val" style="color:var(--blue)" id="ws-m-packets">—</span>
+        <span class="kpi-sub" id="ws-m-bytes">aguardando captura real</span>
       </div>
-      <span class="pill pill-pending">RECEBEDOR</span>
-    </div>
+      <div class="ws-kpi">
+        <span class="kpi-lbl">HOSTS IDENTIFICADOS</span>
+        <span class="kpi-val" style="color:var(--green)" id="ws-m-hosts">—</span>
+        <span class="kpi-sub" id="ws-m-hosts-sub">IPs vistos na captura</span>
+      </div>
+      <div class="ws-kpi">
+        <span class="kpi-lbl">ACHADOS BLUE TEAM</span>
+        <span class="kpi-val" style="color:var(--orange)" id="ws-m-findings">—</span>
+        <span class="kpi-sub" id="ws-m-findings-sub">nenhuma captura analisada</span>
+      </div>
+      <div class="ws-kpi">
+        <span class="kpi-lbl">PROTOCOLOS OBSERVADOS</span>
+        <span class="kpi-val" style="color:var(--violet)" id="ws-m-protos">—</span>
+        <span class="kpi-sub" id="ws-m-duration">camadas L2/L3/L4/L7</span>
+      </div>
+    </section>
 
-    <button class="toggle-net online" id="bob-net-btn" onclick="alternarRede('bob')">
-      <span id="bob-net-label">Wi-Fi Local (LAN): CONECTADO</span>
-      <span>Alternar</span>
-    </button>
+    <!-- LINHA 1: FLUXO TEMPORAL + PROTOCOLOS -->
+    <section class="wshark-two">
+      <article class="card ws-blue">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Tráfego ao longo do tempo (I/O Graph)</h3>
+            <p class="card-sub">Pacotes por segundo em tempo relativo (<code>T+0s</code>, <code>T+1s</code>...)</p>
+          </div>
+          <span class="pill pill-sent">TEMPO RELATIVO</span>
+        </div>
+        <div class="ws-chart-box" id="ws-timeline-box">
+          <div class="empty">Sem tráfego analisado. Gere o PCAP do Mint ou envie um arquivo <code>.pcap</code>.</div>
+        </div>
+      </article>
 
-    <div class="balance-box">
-      <span class="balance-label">Saldo confirmado (conciliado)</span>
-      <span class="balance-value" id="bob-saldo">R$ 0,00</span>
-    </div>
+      <article class="card ws-violet">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Hierarquia de protocolos</h3>
+            <p class="card-sub">Distribuição real dos frames capturados</p>
+          </div>
+        </div>
+        <div class="ws-chart-box" id="ws-donut-box">
+          <div class="empty">Aguardando captura.</div>
+        </div>
+      </article>
+    </section>
 
-    <div class="section-label">Receber token manualmente (colar texto)</div>
-    <div class="row">
-      <input type="text" id="bob-input" placeholder="cashuA_50BRL_xxxxxxxx">
-      <button class="btn-orange" onclick="bobReceberManual()">Receber</button>
-    </div>
+    <!-- LINHA 2: TOPOLOGIA + ACHADOS BLUE TEAM -->
+    <section class="wshark-equal">
+      <article class="card ws-blue">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Topologia observada ("Quem conversou com quem?")</h3>
+            <p class="card-sub">Grafo montado exclusivamente com os IPs vistos nos pacotes</p>
+          </div>
+        </div>
+        <div class="ws-chart-box" id="ws-topology-box" style="min-height:240px">
+          <div class="empty">Nenhum host observado na captura ainda.</div>
+        </div>
+        <div class="rule-note">
+          <b>Leitura didática:</b> um IP aparecer no mapa apenas comprova comunicação observada — não indica que seja confiável ou malicioso.
+        </div>
+      </article>
 
-    <div class="alert-box" id="bob-alert"></div>
+      <article class="card ws-orange">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Triagem Blue Team (Achados com Evidência)</h3>
+            <p class="card-sub">Clique em um achado para abrir filtro Wireshark, comando <code>tshark</code> e mitigação</p>
+          </div>
+        </div>
+        <div id="ws-findings-list" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto">
+          <div class="empty">Nenhuma captura analisada — ainda não existe uma conclusão sobre a rede.</div>
+        </div>
+        <div class="rule-note">
+          <b>Regra de ouro:</b> detecção ≠ incidente. Classificamos cada achado como <b>Confirmado nos pacotes</b>, <b>Candidato</b> ou <b>Não resolvido</b>.
+        </div>
+      </article>
+    </section>
 
-    <div class="section-label">Tokens recebidos pelo Bob</div>
-    <div class="token-list" id="bob-tokens">
-      <div class="empty">Nenhum pagamento recebido ainda.</div>
-    </div>
-  </section>
+    <!-- LINHA 3: INSPETOR DE PACOTES -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Inspetor de Pacotes (Frames Dissecados)</h3>
+          <p class="card-sub">Clique em qualquer pacote para inspecionar o payload HTTP/TCP/ARP</p>
+        </div>
+        <div class="row" style="min-width:280px">
+          <input type="text" id="ws-pkt-filter" placeholder="Filtrar (ex.: HTTP, 409, ARP, 127.0.0.1)" oninput="renderizarTabelaPacotes()">
+        </div>
+      </div>
+      <div class="pkt-table-wrap">
+        <table class="pkt-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Tempo</th>
+              <th>Origem</th>
+              <th>Destino</th>
+              <th>Protocolo</th>
+              <th>Bytes</th>
+              <th>Resumo (Info)</th>
+            </tr>
+          </thead>
+          <tbody id="ws-pkt-tbody">
+            <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px">Aguardando captura para listar pacotes.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="section-label">Detalhes / Payload do Frame selecionado</div>
+      <div class="payload-box" id="ws-pkt-detail">Selecione um frame na tabela acima para ver seu conteúdo dissecado.</div>
+    </section>
 
-</main>
+  </div>
+</div>
 
-<!-- MODAL QR CODE OFFLINE -->
+<!-- MODAL QR CODE OFFLINE (TEMA 5) -->
 <div class="modal-backdrop" id="qr-modal">
   <div class="modal">
     <h3 style="margin:0;font-size:16px">Troca Offline P2P (QR Code / Bluetooth)</h3>
@@ -540,19 +878,114 @@
   </div>
 </div>
 
+<!-- MODAL CAPTURA AO VIVO VIA WIRESHARK MCP -->
+<div class="modal-backdrop" id="live-modal">
+  <div class="modal" style="text-align:left">
+    <h3 style="margin:0;font-size:16px">Captura ao Vivo via Wireshark MCP</h3>
+    <p style="margin:0;font-size:12.5px;color:var(--muted)">
+      Chama <code>wireshark_capture</code> (perfil <code>full</code>) salvando o arquivo em <code>data/captures/</code>.
+    </p>
+    <div class="section-label">Interface de rede</div>
+    <select id="ws-live-iface" style="width:100%"><option value="">Carregando interfaces...</option></select>
+    <div class="row">
+      <div style="flex:1">
+        <div class="section-label">Duração (5–300s)</div>
+        <input type="number" id="ws-live-duration" value="15" min="5" max="300" style="width:100%">
+      </div>
+      <div style="flex:2">
+        <div class="section-label">Filtro BPF opcional</div>
+        <input type="text" id="ws-live-filter" placeholder="ex.: tcp port 8080 or arp" style="width:100%">
+      </div>
+    </div>
+    <label class="consent-label">
+      <input type="checkbox" id="ws-live-consent">
+      <span>Confirmo que possuo autorização para capturar nesta interface.</span>
+    </label>
+    <div class="row" style="justify-content:flex-end;margin-top:6px">
+      <button class="btn-ghost" onclick="fecharModalLiveCapture()">Cancelar</button>
+      <button class="btn-blue" onclick="iniciarCapturaAoVivo()">Iniciar Captura (MCP)</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAVETA FORENSE DE EVIDENCIAS (EVIDENCE DRAWER) -->
+<div class="drawer-backdrop" id="drawer-backdrop" onclick="fecharDrawer()"></div>
+<aside class="evidence-drawer" id="evidence-drawer" aria-hidden="true">
+  <div class="card-header">
+    <div>
+      <div class="section-label" id="dr-category">ACHADO BLUE TEAM</div>
+      <h3 style="margin:4px 0 0;font-size:17px" id="dr-title">Detalhes da Evidência</h3>
+    </div>
+    <button class="btn-ghost btn-sm" onclick="fecharDrawer()">Fechar ✕</button>
+  </div>
+  <div class="row">
+    <span class="pill pill-blocked" id="dr-sev">ALTA</span>
+    <span class="pill pill-sent" id="dr-conf">Confirmado</span>
+    <span class="pill pill-violet" id="dr-mitre">MITRE</span>
+  </div>
+  <p style="margin:0;font-size:13px;color:#cbd5e1" id="dr-summary"></p>
+
+  <div>
+    <div class="section-label">Evidência observada nos pacotes</div>
+    <ul id="dr-evidence" style="margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#e2e8f0"></ul>
+  </div>
+
+  <div>
+    <div class="section-label">Filtro de exibição do Wireshark</div>
+    <div class="code-copy-box">
+      <code id="dr-filter"></code>
+      <button class="btn-blue btn-sm" onclick="copiarElemento('dr-filter')">Copiar</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-label">Reproduzir com tshark</div>
+    <div class="code-copy-box">
+      <code id="dr-tshark"></code>
+      <button class="btn-blue btn-sm" onclick="copiarElemento('dr-tshark')">Copiar</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-label">Impacto</div>
+    <p style="margin:6px 0 0;font-size:12.5px;color:#cbd5e1" id="dr-impact"></p>
+  </div>
+
+  <div>
+    <div class="section-label">Mitigação recomendada</div>
+    <ul id="dr-mitigation" style="margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#bbf7d0"></ul>
+  </div>
+</aside>
+
 <script>
   const estado = {
     modoPreview: window.location.protocol === 'file:',
     rede: { alice: true, bob: true },
-    aliceTokens: [], // { token, valor, bytes, status: 'ativo'|'enviado'|'bloqueado' }
-    bobTokens: [],   // { token, valor, bytes, status: 'pendente'|'conciliado'|'bloqueado' }
+    aliceTokens: [],
+    bobTokens: [],
     qrPendente: null,
-    // Estado em memória apenas se aberto direto por file:// (sem o servidor Java)
     mockUsados: [],
     mockEmitidos: 0,
     mockConciliados: 0,
-    mockBloqueados: 0
+    mockBloqueados: 0,
+    mockTraffic: [],
+    wsharkAnalysis: null
   };
+
+  function trocarAba(aba) {
+    document.getElementById('panel-cashu').classList.toggle('active', aba === 'cashu');
+    document.getElementById('panel-wshark').classList.toggle('active', aba === 'wshark');
+    document.getElementById('tab-btn-cashu').classList.toggle('active', aba === 'cashu');
+    document.getElementById('tab-btn-wshark').classList.toggle('active', aba === 'wshark');
+    if (aba === 'wshark') {
+      atualizarHealthWshark();
+    }
+  }
+
+  async function irEAnalisarMint() {
+    trocarAba('wshark');
+    await analisarPcapDoMint();
+  }
 
   function horaAtual() {
     return new Date().toLocaleTimeString('pt-BR', { hour12: false });
@@ -585,20 +1018,16 @@
     const btn = document.getElementById(quem + '-net-btn');
     const lbl = document.getElementById(quem + '-net-label');
     btn.className = 'toggle-net ' + (online ? 'online' : 'offline');
-    lbl.textContent = online
-      ? 'Wi-Fi Local (LAN): CONECTADO'
-      : 'MODO OFFLINE (Sem acesso ao Mint)';
-
+    lbl.textContent = online ? 'Wi-Fi Local (LAN): CONECTADO' : 'MODO OFFLINE (Sem acesso ao Mint)';
     const nome = quem === 'alice' ? 'Alice' : 'Bob';
     addLog(online ? 'info' : 'offline',
       nome + (online ? ' reconectou ao Wi-Fi local (rota para o Mint ativa).' : ' desconectou do Wi-Fi (fora do alcance do servidor).'));
     limparAlerta(quem);
   }
 
-  // API Wrapper: usa o servidor Java real em localhost:8080, ou fallback local se aberto via file://
-  async function chamarApi(caminho) {
+  async function chamarApi(caminho, opcoes) {
     if (!estado.modoPreview) {
-      const resp = await fetch(caminho, { cache: 'no-store' });
+      const resp = await fetch(caminho, Object.assign({ cache: 'no-store' }, opcoes || {}));
       const data = await resp.json();
       return { status: resp.status, data };
     }
@@ -616,6 +1045,7 @@
       const cod = Math.random().toString(16).substring(2, 10).padEnd(8, '0');
       const token = 'cashuA_' + valor + 'BRL_' + cod;
       estado.mockEmitidos++;
+      estado.mockTraffic.push({ method: 'GET', uri: caminho, status: 200, token, bytes: token.length });
       return { status: 200, data: { ok: true, token, codigo: cod, valor, bytes: token.length, tempoMs: 0.15 } };
     }
     if (url.pathname === '/api/conciliar') {
@@ -628,6 +1058,7 @@
       const cod = partes[2];
       if (estado.mockUsados.includes(cod)) {
         estado.mockBloqueados++;
+        estado.mockTraffic.push({ method: 'GET', uri: caminho, status: 409, token: texto, bytes: 57 });
         return { status: 409, data: { ok: false, erro: 'GASTO_DUPLO', tokenAntigo: texto, bytes: 57, mensagem: 'ERRO: Esse token ja foi usado antes (Gasto Duplo bloqueado)!', tempoMs: 0.09 } };
       }
       estado.mockUsados.push(cod);
@@ -635,19 +1066,24 @@
       estado.mockEmitidos++;
       const novoCod = Math.random().toString(16).substring(2, 10).padEnd(8, '0');
       const novoToken = 'cashuA_' + valor + 'BRL_' + novoCod;
+      estado.mockTraffic.push({ method: 'GET', uri: caminho, status: 200, token: novoToken, bytes: novoToken.length });
       return { status: 200, data: { ok: true, tokenAntigo: texto, novoToken, codigo: novoCod, valor, bytes: novoToken.length, tempoMs: 0.18, mensagem: 'Token validado! Codigo antigo invalidado e novo token emitido.' } };
     }
     if (url.pathname === '/api/status') {
-      return { status: 200, data: { emitidos: estado.mockEmitidos, conciliados: estado.mockConciliados, bloqueados: estado.mockBloqueados, tokensUsados: estado.mockUsados } };
+      return { status: 200, data: { emitidos: estado.mockEmitidos, conciliados: estado.mockConciliados, bloqueados: estado.mockBloqueados, tokensUsados: estado.mockUsados, mintTrafficCount: estado.mockTraffic.length } };
     }
     if (url.pathname === '/api/reset') {
       estado.mockUsados = [];
       estado.mockEmitidos = 0;
       estado.mockConciliados = 0;
       estado.mockBloqueados = 0;
+      estado.mockTraffic = [];
       return { status: 200, data: { ok: true } };
     }
-    return { status: 404, data: {} };
+    if (url.pathname === '/api/wshark/health') {
+      return { status: 200, data: { ok: true, mode: 'preview', mcpConnected: false, toolCount: 0, tsharkDetected: false, canLiveCapture: false, mintRecordedRequests: estado.mockTraffic.length, detail: 'Preview via file://. Rode java ServidorMintWeb para gerar .pcap reais e ativar o Wireshark MCP.' } };
+    }
+    return { status: 400, data: { ok: false, error: 'Inicie o servidor Java (java ServidorMintWeb) para usar este recurso do #PAINEL_WSHARK.' } };
   }
 
   async function atualizarStatusMint() {
@@ -656,6 +1092,8 @@
       document.getElementById('m-emitidos').textContent = data.emitidos;
       document.getElementById('m-conciliados').textContent = data.conciliados;
       document.getElementById('m-bloqueados').textContent = data.bloqueados;
+      const reqs = data.mintTrafficCount || 0;
+      document.getElementById('tab-mint-pkts').textContent = reqs + ' req' + (reqs === 1 ? '' : 's') + ' no Mint';
 
       const box = document.getElementById('mint-usados');
       if (!data.tokensUsados || data.tokensUsados.length === 0) {
@@ -668,7 +1106,8 @@
     }
   }
 
-  // ETAPA 1: EMISSÃO
+  // ==================== FLUXO CASHU (TEMA 5) ====================
+
   async function emitirParaAlice() {
     if (!estado.rede.alice) {
       mostrarAlerta('alice', 'off', 'Alice está OFFLINE! Conecte ao Wi-Fi local para emitir fichas no Mint.');
@@ -686,7 +1125,6 @@
     }
   }
 
-  // ETAPA 2: TROCA OFFLINE P2P (QR CODE / BLUETOOTH)
   function abrirEnvioOffline(idx) {
     const item = estado.aliceTokens[idx];
     estado.qrPendente = { idx, item };
@@ -706,16 +1144,12 @@
     if (!estado.qrPendente) return;
     const { item } = estado.qrPendente;
     item.status = 'enviado';
-
-    const jaExiste = estado.bobTokens.some(t => t.token === item.token);
-    if (!jaExiste) {
+    if (!estado.bobTokens.some(t => t.token === item.token)) {
       estado.bobTokens.unshift({ token: item.token, valor: item.valor, bytes: item.bytes, status: 'pendente' });
     }
-
     mostrarAlerta('alice', 'off', 'Token ' + item.token + ' enviado para Bob offline (P2P).');
     mostrarAlerta('bob', 'off', 'Token recebido offline! Pendente até Bob voltar ao Wi-Fi e conciliar.');
     addLog('offline', '[P2P OFFLINE - ZERO PACOTES NA LAN] Alice enviou ' + item.token + ' para Bob via QR Code/Bluetooth.');
-
     fecharModalQr();
     renderizarTudo();
   }
@@ -736,7 +1170,6 @@
     renderizarTudo();
   }
 
-  // ETAPA 3: CONCILIAÇÃO (BOB)
   async function conciliarBob(idx) {
     if (!estado.rede.bob) {
       mostrarAlerta('bob', 'off', 'Bob está OFFLINE! Religue o Wi-Fi local para conciliar o token no Mint.');
@@ -745,7 +1178,6 @@
     }
     const item = estado.bobTokens[idx];
     const { status, data } = await chamarApi('/api/conciliar?token=' + encodeURIComponent(item.token));
-
     if (status === 200 && data.ok) {
       item.token = data.novoToken;
       item.bytes = data.bytes;
@@ -761,7 +1193,6 @@
     atualizarStatusMint();
   }
 
-  // ETAPA 4: TESTE DE GASTO DUPLO (ALICE TENTA REUTILIZAR TOKEN ANTIGO)
   async function tentarGastoDuploAlice(idx) {
     if (!estado.rede.alice) {
       mostrarAlerta('alice', 'off', 'Religue o Wi-Fi da Alice para enviar o token antigo ao Mint e testar o bloqueio.');
@@ -769,7 +1200,6 @@
     }
     const item = estado.aliceTokens[idx];
     const { status, data } = await chamarApi('/api/conciliar?token=' + encodeURIComponent(item.token));
-
     if (status === 409 || !data.ok) {
       item.status = 'bloqueado';
       mostrarAlerta('alice', 'err', data.mensagem || 'GASTO DUPLO BLOQUEADO PELO MINT!');
@@ -777,8 +1207,8 @@
     } else {
       item.token = data.novoToken;
       item.status = 'ativo';
-      mostrarAlerta('alice', 'ok', 'Alice conciliou ANTES do Bob! Novo token: ' + data.novoToken + ' (agora o do Bob falhará!)');
-      addLog('ok', 'HTTP GET /api/conciliar -> 200 OK | Alice resgatou antes do Bob! Token antigo invalidado.');
+      mostrarAlerta('alice', 'ok', 'Alice conciliou ANTES do Bob! Novo token: ' + data.novoToken);
+      addLog('ok', 'HTTP GET /api/conciliar -> 200 OK | Alice resgatou antes do Bob!');
     }
     renderizarTudo();
     atualizarStatusMint();
@@ -803,7 +1233,6 @@
   }
 
   function renderizarTudo() {
-    // Saldo Alice (tokens ativos)
     const saldoAlice = estado.aliceTokens.filter(t => t.status === 'ativo').reduce((s, t) => s + t.valor, 0);
     document.getElementById('alice-saldo').textContent = formatarReal(saldoAlice);
 
@@ -816,22 +1245,17 @@
           t.status === 'ativo' ? '<span class="pill pill-ok">Válido</span>' :
           t.status === 'enviado' ? '<span class="pill pill-sent">Enviado ao Bob</span>' :
           '<span class="pill pill-blocked">Bloqueado (Gasto)</span>';
-        return `
-          <div class="token-item">
-            <div class="token-top">
-              <span class="token-code">${t.token}</span>
-              ${pill}
-            </div>
-            <div class="token-meta">Valor: ${formatarReal(t.valor)} • Tamanho: ${t.bytes} bytes</div>
-            <div class="row">
-              <button class="btn-orange btn-sm" onclick="abrirEnvioOffline(${idx})">Enviar Offline (QR/BT)</button>
-              <button class="btn-red btn-sm" onclick="tentarGastoDuploAlice(${idx})">Tentar Gasto Duplo</button>
-            </div>
-          </div>`;
+        return `<div class="token-item">
+          <div class="token-top"><span class="token-code">${escHtml(t.token)}</span>${pill}</div>
+          <div class="token-meta">Valor: ${formatarReal(t.valor)} • Tamanho: ${t.bytes} bytes</div>
+          <div class="row">
+            <button class="btn-orange btn-sm" onclick="abrirEnvioOffline(${idx})">Enviar Offline (QR/BT)</button>
+            <button class="btn-red btn-sm" onclick="tentarGastoDuploAlice(${idx})">Tentar Gasto Duplo</button>
+          </div>
+        </div>`;
       }).join('');
     }
 
-    // Saldo Bob (apenas conciliados)
     const saldoBob = estado.bobTokens.filter(t => t.status === 'conciliado').reduce((s, t) => s + t.valor, 0);
     document.getElementById('bob-saldo').textContent = formatarReal(saldoBob);
 
@@ -845,22 +1269,391 @@
           t.status === 'conciliado' ? '<span class="pill pill-ok">Conciliado (Swap OK)</span>' :
           '<span class="pill pill-blocked">Rejeitado (Já Gasto)</span>';
         const btn = t.status === 'pendente'
-          ? `<button class="btn-green btn-sm" onclick="conciliarBob(${idx})">Conciliar no Mint (Swap)</button>`
-          : '';
-        return `
-          <div class="token-item">
-            <div class="token-top">
-              <span class="token-code">${t.token}</span>
-              ${pill}
-            </div>
-            <div class="token-meta">Valor: ${formatarReal(t.valor)} • Tamanho: ${t.bytes} bytes</div>
-            ${btn ? '<div class="row">' + btn + '</div>' : ''}
-          </div>`;
+          ? `<button class="btn-green btn-sm" onclick="conciliarBob(${idx})">Conciliar no Mint (Swap)</button>` : '';
+        return `<div class="token-item">
+          <div class="token-top"><span class="token-code">${escHtml(t.token)}</span>${pill}</div>
+          <div class="token-meta">Valor: ${formatarReal(t.valor)} • Tamanho: ${t.bytes} bytes</div>
+          ${btn ? '<div class="row">' + btn + '</div>' : ''}
+        </div>`;
       }).join('');
     }
   }
 
-  // Gera uma matriz visual estilo QR Code determinística (100% offline, sem bibliotecas externas)
+  // ==================== MODULO #PAINEL_WSHARK ====================
+
+  async function atualizarHealthWshark() {
+    try {
+      const { data } = await chamarApi('/api/wshark/health');
+      const dot = document.getElementById('mcp-dot');
+      const badge = document.getElementById('mcp-badge-text');
+      const detail = document.getElementById('ws-mcp-detail');
+      if (data.mcpConnected) {
+        dot.className = 'dot';
+        badge.textContent = 'Wireshark MCP: Online (' + data.toolCount + ' tools)';
+      } else {
+        dot.className = 'dot preview';
+        badge.textContent = 'PCAP Nativo Java (MCP opcional)';
+      }
+      detail.textContent = data.detail || 'Pronto.';
+    } catch (e) {}
+  }
+
+  async function analisarPcapDoMint() {
+    limparAlerta('ws');
+    try {
+      const { status, data } = await chamarApi('/api/wshark/capture-mint', { method: 'POST' });
+      if (status !== 200 || !data.ok) {
+        mostrarAlerta('ws', 'off', data.error || 'Faça primeiro uma Emissão ou Conciliação na aba Tema 5.');
+        return;
+      }
+      aplicarAnaliseWshark(data);
+      mostrarAlerta('ws', 'ok', 'PCAP real gerado em data/captures/' + data.fileName + ' e analisado (' + data.summary.packetCount + ' pacotes).');
+    } catch (e) {
+      mostrarAlerta('ws', 'err', 'Erro ao gerar/analisar PCAP do Mint.');
+    }
+  }
+
+  async function enviarArquivoPcap(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    limparAlerta('ws');
+    if (estado.modoPreview) {
+      mostrarAlerta('ws', 'off', 'Execute java ServidorMintWeb e abra http://127.0.0.1:8080 para enviar arquivos .pcap.');
+      input.value = '';
+      return;
+    }
+    try {
+      const resp = await fetch('/api/wshark/upload?filename=' + encodeURIComponent(file.name), {
+        method: 'POST',
+        body: file
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        mostrarAlerta('ws', 'err', data.error || 'Falha ao analisar arquivo PCAP.');
+      } else {
+        aplicarAnaliseWshark(data);
+        mostrarAlerta('ws', 'ok', 'Arquivo ' + file.name + ' analisado com sucesso (' + data.summary.packetCount + ' pacotes).');
+      }
+    } catch (e) {
+      mostrarAlerta('ws', 'err', 'Erro no upload do arquivo PCAP.');
+    }
+    input.value = '';
+  }
+
+  async function observarDispositivosLan(savePcap) {
+    limparAlerta('ws');
+    if (!document.getElementById('ws-consent-check').checked) {
+      mostrarAlerta('ws', 'off', 'Marque a caixa de confirmação de autorização antes de observar a rede local.');
+      return;
+    }
+    try {
+      const { status, data } = await chamarApi('/api/wshark/lan-devices?consent=true&savePcap=' + (savePcap ? 'true' : 'false'), { method: 'POST' });
+      if (status !== 200 || !data.ok) {
+        mostrarAlerta('ws', 'err', data.error || 'Não foi possível consultar dispositivos da LAN.');
+        return;
+      }
+      renderizarDispositivosLan(data.devices || []);
+      if (data.analysis) {
+        aplicarAnaliseWshark(data.analysis);
+        mostrarAlerta('ws', 'ok', 'Encontrados ' + data.devices.length + ' dispositivo(s) na LAN e gerado PCAP ARP real (' + data.analysis.fileName + ').');
+      } else {
+        mostrarAlerta('ws', 'ok', 'Observados ' + (data.devices || []).length + ' dispositivo(s) privados na tabela ARP local.');
+      }
+    } catch (e) {
+      mostrarAlerta('ws', 'err', 'Falha ao consultar tabela ARP local.');
+    }
+  }
+
+  function renderizarDispositivosLan(devices) {
+    const area = document.getElementById('ws-lan-devices-area');
+    if (!devices.length) {
+      area.innerHTML = '<div class="empty">Nenhum IP privado encontrado na tabela ARP local no momento. Dispositivos silenciosos podem não aparecer em modo passivo.</div>';
+      return;
+    }
+    area.innerHTML = '<div class="lan-chip-grid">' + devices.map(d => `
+      <div class="lan-chip">
+        <div class="token-top">
+          <span class="token-code" style="font-size:12.5px">${escHtml(d.ip)}</span>
+          <span class="pill ${d.randomizedMac ? 'pill-pending' : 'pill-ok'}">${d.randomizedMac ? 'MAC Privado' : 'MAC Fixo'}</span>
+        </div>
+        <div class="token-meta" style="margin-top:4px">MAC: <code>${escHtml(d.mac)}</code></div>
+        <div class="token-meta">Tipo: ${escHtml(d.type)} • ${escHtml(d.source)}</div>
+      </div>`).join('') + '</div>';
+  }
+
+  async function abrirModalLiveCapture() {
+    document.getElementById('live-modal').classList.add('open');
+    const select = document.getElementById('ws-live-iface');
+    try {
+      const { data } = await chamarApi('/api/wshark/interfaces');
+      const list = data.interfaces || [];
+      if (!list.length) {
+        select.innerHTML = '<option value="">Nenhuma interface encontrada</option>';
+      } else {
+        select.innerHTML = list.map(i => `<option value="${escHtml(i.name)}">${escHtml(i.displayName)} (${escHtml(i.ipv4)})</option>`).join('');
+      }
+    } catch (e) {
+      select.innerHTML = '<option value="">Servidor offline</option>';
+    }
+  }
+
+  function fecharModalLiveCapture() {
+    document.getElementById('live-modal').classList.remove('open');
+  }
+
+  async function iniciarCapturaAoVivo() {
+    if (!document.getElementById('ws-live-consent').checked) {
+      mostrarAlerta('ws', 'off', 'Confirme a autorização dentro do modal antes de iniciar captura ao vivo.');
+      return;
+    }
+    const iface = document.getElementById('ws-live-iface').value;
+    const dur = document.getElementById('ws-live-duration').value;
+    const filter = document.getElementById('ws-live-filter').value;
+    fecharModalLiveCapture();
+    mostrarAlerta('ws', 'off', 'Executando captura ao vivo via Wireshark MCP (' + dur + 's)... aguarde.');
+    const qs = '?consent=true&interface=' + encodeURIComponent(iface) + '&duration=' + encodeURIComponent(dur) + '&filter=' + encodeURIComponent(filter);
+    const { status, data } = await chamarApi('/api/wshark/live-capture' + qs, { method: 'POST' });
+    if (status !== 200 || !data.ok) {
+      mostrarAlerta('ws', 'err', data.error || 'Captura ao vivo indisponível.');
+      return;
+    }
+    if (data.summary) aplicarAnaliseWshark(data);
+    mostrarAlerta('ws', 'ok', 'Captura ao vivo concluída: ' + data.fileName);
+  }
+
+  function baixarPcapAtual() {
+    if (!estado.wsharkAnalysis || !estado.wsharkAnalysis.fileName) return;
+    window.location.href = '/api/wshark/captures/download?file=' + encodeURIComponent(estado.wsharkAnalysis.fileName);
+  }
+
+  function aplicarAnaliseWshark(data) {
+    estado.wsharkAnalysis = data;
+    const s = data.summary;
+    document.getElementById('ws-eyebrow').textContent = 'ANÁLISE CONCLUÍDA · ' + (data.source || 'PCAP');
+    document.getElementById('ws-current-file').textContent = data.fileName;
+    document.getElementById('ws-download-btn').disabled = false;
+
+    document.getElementById('ws-m-packets').textContent = s.packetCount;
+    document.getElementById('ws-m-bytes').textContent = s.totalBytes + ' bytes capturados';
+    document.getElementById('ws-m-hosts').textContent = s.hostCount;
+    document.getElementById('ws-m-findings').textContent = s.findingCount;
+    document.getElementById('ws-m-findings-sub').textContent = s.findingCount === 0 ? 'sem alertas acionáveis nesta captura' : 'clique nos achados para validar';
+    document.getElementById('ws-m-protos').textContent = s.protocolCount;
+    document.getElementById('ws-m-duration').textContent = 'duração observada: ' + Number(s.durationSeconds || 0).toFixed(2) + 's';
+
+    renderizarTimeline(data.timeline || []);
+    renderizarDonut(data.protocols || []);
+    renderizarTopologia(data.hosts || [], data.conversations || []);
+    renderizarAchados(data.findings || []);
+    renderizarTabelaPacotes();
+  }
+
+  function renderizarTimeline(buckets) {
+    const box = document.getElementById('ws-timeline-box');
+    if (!buckets.length) {
+      box.innerHTML = '<div class="empty">Sem pontos temporais nesta captura.</div>';
+      return;
+    }
+    const maxPkt = Math.max(1, ...buckets.map(b => b.packets));
+    const w = 560, h = 185, padL = 36, padR = 16, padT = 16, padB = 28;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const step = buckets.length > 1 ? plotW / (buckets.length - 1) : plotW / 2;
+
+    const pts = buckets.map((b, i) => {
+      const x = buckets.length === 1 ? padL + plotW / 2 : padL + i * step;
+      const y = padT + plotH - (b.packets / maxPkt) * plotH;
+      return { x, y, b };
+    });
+    const linePath = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ');
+    const areaPath = pts.length > 1
+      ? linePath + ` L${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH)} L${pts[0].x.toFixed(1)} ${(padT + plotH)} Z`
+      : '';
+
+    const circles = pts.map(p =>
+      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#38bdf8"><title>${p.b.label}: ${p.b.packets} pacotes (${p.b.bytes} B)</title></circle>`
+    ).join('');
+    const labels = pts.filter((_, i) => i === 0 || i === pts.length - 1 || i % Math.max(1, Math.floor(pts.length / 5)) === 0)
+      .map(p => `<text x="${p.x.toFixed(1)}" y="${h - 6}" fill="#94a3b8" font-size="10" text-anchor="middle">${escHtml(p.b.label)}</text>`).join('');
+
+    box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:190px">
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#334155"/>
+      <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#334155"/>
+      <text x="${padL - 6}" y="${padT + 6}" fill="#94a3b8" font-size="10" text-anchor="end">${maxPkt}</text>
+      <text x="${padL - 6}" y="${padT + plotH}" fill="#94a3b8" font-size="10" text-anchor="end">0</text>
+      ${areaPath ? `<path d="${areaPath}" fill="rgba(56,189,248,0.18)"/>` : ''}
+      ${pts.length > 1 ? `<path d="${linePath}" fill="none" stroke="#38bdf8" stroke-width="2.5"/>` : ''}
+      ${circles}${labels}
+    </svg>`;
+  }
+
+  function renderizarDonut(protocols) {
+    const box = document.getElementById('ws-donut-box');
+    if (!protocols.length) {
+      box.innerHTML = '<div class="empty">Nenhum protocolo observado.</div>';
+      return;
+    }
+    const cores = ['#38bdf8', '#4ade80', '#fb923c', '#a78bfa', '#f87171', '#facc15'];
+    const total = protocols.reduce((s, p) => s + p.count, 0) || 1;
+    const r = 56, circ = 2 * Math.PI * r;
+    let offset = 0;
+
+    const slices = protocols.slice(0, 6).map((p, i) => {
+      const len = (p.count / total) * circ;
+      const seg = `<circle cx="75" cy="75" r="${r}" fill="none" stroke="${cores[i % cores.length]}" stroke-width="20" stroke-dasharray="${len.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 75 75)"/>`;
+      offset += len;
+      return seg;
+    }).join('');
+
+    const legend = protocols.slice(0, 6).map((p, i) => `
+      <div class="proto-row">
+        <span><i class="proto-dot" style="background:${cores[i % cores.length]}"></i><b>${escHtml(p.name)}</b></span>
+        <span style="color:var(--muted)">${p.count} (${p.percent}%)</span>
+      </div>`).join('');
+
+    box.innerHTML = `<div class="ws-donut-wrap">
+      <svg width="150" height="150" viewBox="0 0 150 150">
+        <circle cx="75" cy="75" r="${r}" fill="none" stroke="#1e293b" stroke-width="20"/>
+        ${slices}
+        <text x="75" y="72" text-anchor="middle" fill="#f1f5f9" font-size="22" font-weight="800">${protocols.length}</text>
+        <text x="75" y="88" text-anchor="middle" fill="#94a3b8" font-size="10">protocolos</text>
+      </svg>
+      <div class="proto-legend">${legend}</div>
+    </div>`;
+  }
+
+  function renderizarTopologia(hosts, conversations) {
+    const box = document.getElementById('ws-topology-box');
+    if (!hosts.length) {
+      box.innerHTML = '<div class="empty">Nenhum host IP observado na captura.</div>';
+      return;
+    }
+    const w = 480, h = 230, cx = w / 2, cy = h / 2, rx = 165, ry = 76;
+    const topHosts = hosts.slice(0, 10);
+    const pos = {};
+    topHosts.forEach((host, i) => {
+      const angle = (2 * Math.PI * i) / topHosts.length - Math.PI / 2;
+      pos[host.ip] = {
+        x: topHosts.length === 1 ? cx : cx + rx * Math.cos(angle),
+        y: topHosts.length === 1 ? cy : cy + ry * Math.sin(angle),
+        packets: host.packets
+      };
+    });
+
+    const edges = conversations.map(c => {
+      const a = pos[c.src], b = pos[c.dst];
+      if (!a || !b) return '';
+      if (c.src === c.dst) {
+        return `<circle cx="${(a.x + 24).toFixed(1)}" cy="${a.y.toFixed(1)}" r="20" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"><title>${c.src} ↔ ${c.dst}: ${c.packets} pacotes</title></circle>`;
+      }
+      return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="rgba(56,189,248,0.55)" stroke-width="${Math.min(5, 1.5 + c.packets / 8).toFixed(1)}"><title>${c.src} → ${c.dst}: ${c.packets} pacotes</title></line>`;
+    }).join('');
+
+    const nodes = topHosts.map(host => {
+      const p = pos[host.ip];
+      return `<g>
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="16" fill="#0f172a" stroke="#4ade80" stroke-width="2.5"/>
+        <text x="${p.x.toFixed(1)}" y="${(p.y + 4).toFixed(1)}" text-anchor="middle" fill="#4ade80" font-size="10" font-weight="700">${host.packets}</text>
+        <text x="${p.x.toFixed(1)}" y="${(p.y + 30).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="Consolas,monospace">${escHtml(host.ip)}</text>
+      </g>`;
+    }).join('');
+
+    box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:230px">${edges}${nodes}</svg>`;
+  }
+
+  function renderizarAchados(findings) {
+    const box = document.getElementById('ws-findings-list');
+    if (!findings.length) {
+      box.innerHTML = '<div class="empty">Nenhum alerta acionável encontrado nesta captura — isso não comprova que toda a rede esteja segura.</div>';
+      return;
+    }
+    box.innerHTML = findings.map((f, idx) => {
+      const confLabel = f.confidence === 'confirmed' ? 'Confirmado nos pacotes'
+        : f.confidence === 'candidate' ? 'Candidato — validar' : 'Não resolvido';
+      return `<div class="finding-card sev-${escHtml(f.severity)}" onclick="abrirDrawerAchado(${idx})">
+        <div class="token-top">
+          <strong style="font-size:13px">${escHtml(f.title)}</strong>
+          <span class="pill ${f.severity === 'high' || f.severity === 'critical' ? 'pill-blocked' : 'pill-pending'}">${escHtml(f.severity).toUpperCase()}</span>
+        </div>
+        <div class="token-meta">${escHtml(f.category)} • <b>${confLabel}</b> • Filtro: <code>${escHtml(f.displayFilter)}</code></div>
+      </div>`;
+    }).join('');
+  }
+
+  function abrirDrawerAchado(idx) {
+    if (!estado.wsharkAnalysis) return;
+    const f = estado.wsharkAnalysis.findings[idx];
+    if (!f) return;
+    document.getElementById('dr-category').textContent = f.category;
+    document.getElementById('dr-title').textContent = f.title;
+    document.getElementById('dr-sev').textContent = 'SEVERIDADE: ' + f.severity.toUpperCase();
+    document.getElementById('dr-conf').textContent =
+      f.confidence === 'confirmed' ? 'Confirmado nos pacotes' :
+      f.confidence === 'candidate' ? 'Candidato — requer validação' : 'Não resolvido — falta contexto';
+    document.getElementById('dr-mitre').textContent = f.mitreAttack || 'Blue Team';
+    document.getElementById('dr-summary').textContent = f.summary;
+    document.getElementById('dr-evidence').innerHTML = (f.evidence || []).map(e => '<li>' + escHtml(e) + '</li>').join('');
+    document.getElementById('dr-filter').textContent = f.displayFilter || '';
+    document.getElementById('dr-tshark').textContent = f.tsharkCommand || '';
+    document.getElementById('dr-impact').textContent = f.impact || '';
+    document.getElementById('dr-mitigation').innerHTML = (f.mitigation || []).map(m => '<li>' + escHtml(m) + '</li>').join('');
+    document.getElementById('drawer-backdrop').classList.add('open');
+    document.getElementById('evidence-drawer').classList.add('open');
+  }
+
+  function fecharDrawer() {
+    document.getElementById('drawer-backdrop').classList.remove('open');
+    document.getElementById('evidence-drawer').classList.remove('open');
+  }
+
+  function copiarElemento(id) {
+    const txt = document.getElementById(id).textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt);
+    mostrarAlerta('ws', 'ok', 'Copiado para a área de transferência: ' + txt);
+  }
+
+  function renderizarTabelaPacotes() {
+    const tbody = document.getElementById('ws-pkt-tbody');
+    if (!estado.wsharkAnalysis || !estado.wsharkAnalysis.packets) return;
+    const q = (document.getElementById('ws-pkt-filter').value || '').trim().toLowerCase();
+    const list = estado.wsharkAnalysis.packets.filter(p => {
+      if (!q) return true;
+      return (p.protocol + ' ' + p.src + ' ' + p.dst + ' ' + p.info + ' ' + p.payload).toLowerCase().includes(q);
+    });
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:14px">Nenhum pacote corresponde ao filtro.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(p => `
+      <tr class="pkt-row" onclick="selecionarPacote(${p.frame}, this)">
+        <td>#${p.frame}</td>
+        <td>T+${Number(p.time).toFixed(3)}s</td>
+        <td>${escHtml(p.src)}${p.srcPort ? ':' + p.srcPort : ''}</td>
+        <td>${escHtml(p.dst)}${p.dstPort ? ':' + p.dstPort : ''}</td>
+        <td><span class="pill pill-sent">${escHtml(p.protocol)}</span></td>
+        <td>${p.length} B</td>
+        <td>${escHtml(p.info)}</td>
+      </tr>`).join('');
+  }
+
+  function selecionarPacote(frameNo, rowEl) {
+    document.querySelectorAll('.pkt-row.selected').forEach(el => el.classList.remove('selected'));
+    if (rowEl) rowEl.classList.add('selected');
+    const pkt = (estado.wsharkAnalysis.packets || []).find(p => p.frame === frameNo);
+    const box = document.getElementById('ws-pkt-detail');
+    if (!pkt) return;
+    box.textContent =
+      `Frame #${pkt.frame} | Tempo: T+${Number(pkt.time).toFixed(4)}s | Protocolo: ${pkt.protocol} | Tamanho: ${pkt.length} bytes\n` +
+      `Rota: ${pkt.src}${pkt.srcPort ? ':' + pkt.srcPort : ''} -> ${pkt.dst}${pkt.dstPort ? ':' + pkt.dstPort : ''}\n` +
+      `Resumo: ${pkt.info}\n` +
+      `------------------------------------------------------------\n` +
+      (pkt.payload ? pkt.payload : '(Frame sem payload textual de aplicação — ex.: handshake TCP SYN/SYN-ACK)');
+  }
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
   function gerarMatrizQrVisual(texto) {
     const size = 21;
     let hash = 2166136261;
@@ -877,26 +1670,16 @@
       if (rr >= 2 && rr <= 4 && cc >= 2 && cc <= 4) return true;
       return false;
     };
-
     let rects = '';
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
-        let on = false;
-        if (isFinder(r, c)) {
-          on = finderBit(r, c);
-        } else {
-          hash = Math.imul(hash ^ (r * 31 + c * 17), 16777619);
-          on = ((hash >>> 0) % 100) < 48;
-        }
-        if (on) {
-          rects += `<rect x="${c * 8}" y="${r * 8}" width="8" height="8" fill="#0f172a"/>`;
-        }
+        let on = isFinder(r, c) ? finderBit(r, c) : (((hash = Math.imul(hash ^ (r * 31 + c * 17), 16777619)) >>> 0) % 100) < 48;
+        if (on) rects += `<rect x="${c * 8}" y="${r * 8}" width="8" height="8" fill="#0f172a"/>`;
       }
     }
     return `<svg width="168" height="168" viewBox="0 0 ${size * 8} ${size * 8}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
   }
 
-  // Inicialização
   (async function init() {
     const dot = document.getElementById('server-dot');
     const txt = document.getElementById('server-status-text');
@@ -908,14 +1691,15 @@
       try {
         await atualizarStatusMint();
         dot.className = 'dot';
-        txt.textContent = 'Mint Java Online (localhost:8080)';
+        txt.textContent = 'Servidor Java Online (127.0.0.1:8080)';
       } catch (e) {
         estado.modoPreview = true;
         dot.className = 'dot preview';
-        txt.textContent = 'Preview Local (Mint offline)';
+        txt.textContent = 'Preview Local (Servidor offline)';
         document.getElementById('preview-banner').classList.add('show');
       }
     }
+    await atualizarHealthWshark();
     renderizarTudo();
   })();
 </script>
