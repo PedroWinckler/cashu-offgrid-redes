@@ -24,16 +24,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Motor puro em Java para:
- * 1) Gerar arquivos .pcap validos (formato libpcap v2.4 com Ethernet/IPv4/TCP/HTTP reais)
- * 2) Ler e dissecar arquivos .pcap (gerados pelo Mint ou enviados via upload)
- * 3) Executar triagem didatica Blue Team com evidencias, filtros Wireshark e comandos tshark
- * 4) Descobrir interfaces do sistema e dispositivos observados na tabela ARP local
- *
- * Faculdade FANS - Redes de Computadores (Turma 02)
- * Autores: Julio Cesar e Pedro Winckler (#PAINEL_WSHARK + Tema 5)
- */
 public class PcapEngine {
 
     public static class MintPacketRecord {
@@ -81,8 +71,8 @@ public class PcapEngine {
         public String id;
         public String title;
         public String category;
-        public String severity;     // critical, high, medium, low
-        public String confidence;   // confirmed, candidate, unresolved
+        public String severity;
+        public String confidence;
         public String summary;
         public List<String> evidence = new ArrayList<>();
         public String displayFilter;
@@ -108,21 +98,16 @@ public class PcapEngine {
         public boolean up;
     }
 
-    // =========================================================================
-    // 1. GERACAO DE ARQUIVO .PCAP REAL (LIBPCAP v2.4 - ETHERNET + IPV4 + TCP)
-    // =========================================================================
-
     public static Path writeMintRecordsToPcap(List<MintPacketRecord> records, Path outputFile) throws IOException {
         Files.createDirectories(outputFile.getParent());
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        // Global Header libpcap (Little Endian: 0xa1b2c3d4, v2.4, snaplen 65535, linktype 1 = Ethernet)
         writeIntLE(out, 0xa1b2c3d4);
         writeShortLE(out, 2);
         writeShortLE(out, 4);
         writeIntLE(out, 0);
         writeIntLE(out, 0);
         writeIntLE(out, 65535);
-        writeIntLE(out, 1); // LINKTYPE_ETHERNET
+        writeIntLE(out, 1);
 
         byte[] macClient = new byte[]{0x02, 0x00, 0x00, 0x10, 0x00, 0x01};
         byte[] macServer = new byte[]{0x02, 0x00, 0x00, 0x10, 0x00, 0x10};
@@ -136,19 +121,15 @@ public class PcapEngine {
             byte[] reqBytes = rec.requestText.getBytes(StandardCharsets.UTF_8);
             byte[] respBytes = rec.responseText.getBytes(StandardCharsets.UTF_8);
 
-            // Frame 1: TCP SYN
             writePcapPacket(out, rec.timestampMs,
                     buildEthIpv4TcpFrame(macClient, macServer, srcIp, dstIp, rec.srcPort, rec.dstPort,
                             seqClient, 0, 0x02, new byte[0], ipId++));
-            // Frame 2: TCP SYN-ACK
             writePcapPacket(out, rec.timestampMs + 2,
                     buildEthIpv4TcpFrame(macServer, macClient, dstIp, srcIp, rec.dstPort, rec.srcPort,
                             seqServer, seqClient + 1, 0x12, new byte[0], ipId++));
-            // Frame 3: HTTP Request (PSH-ACK)
             writePcapPacket(out, rec.timestampMs + 4,
                     buildEthIpv4TcpFrame(macClient, macServer, srcIp, dstIp, rec.srcPort, rec.dstPort,
                             seqClient + 1, seqServer + 1, 0x18, reqBytes, ipId++));
-            // Frame 4: HTTP Response (PSH-ACK)
             writePcapPacket(out, rec.timestampMs + 9,
                     buildEthIpv4TcpFrame(macServer, macClient, dstIp, srcIp, rec.dstPort, rec.srcPort,
                             seqServer + 1, seqClient + 1 + reqBytes.length, 0x18, respBytes, ipId++));
@@ -182,9 +163,7 @@ public class PcapEngine {
             byte[] targetIp = parseIpv4OrDefault(dev.ip, null);
             if (targetIp == null) continue;
             byte[] targetMac = parseMacOrDefault(dev.mac, new byte[]{0x02, 0x00, 0x00, 0x20, 0x00, (byte) (20 + step)});
-            // ARP Request (Who has targetIp?)
             writePcapPacket(out, baseTime + step * 120L, buildEthArpFrame(myMac, broadcastMac, 1, myMac, myIp, new byte[6], targetIp));
-            // ARP Reply (targetIp is at targetMac)
             writePcapPacket(out, baseTime + step * 120L + 15L, buildEthArpFrame(targetMac, myMac, 2, targetMac, targetIp, myMac, myIp));
             step++;
         }
@@ -199,14 +178,14 @@ public class PcapEngine {
         frame.write(ethDst);
         frame.write(ethSrc);
         frame.write(0x08);
-        frame.write(0x06); // EtherType ARP
+        frame.write(0x06);
 
         DataOutputStream dos = new DataOutputStream(frame);
-        dos.writeShort(1);      // Hardware type: Ethernet
-        dos.writeShort(0x0800); // Protocol type: IPv4
-        dos.writeByte(6);       // HLEN
-        dos.writeByte(4);       // PLEN
-        dos.writeShort(opcode); // 1=Request, 2=Reply
+        dos.writeShort(1);
+        dos.writeShort(0x0800);
+        dos.writeByte(6);
+        dos.writeByte(4);
+        dos.writeShort(opcode);
         dos.write(senderMac);
         dos.write(senderIp);
         dos.write(targetMac);
@@ -223,16 +202,16 @@ public class PcapEngine {
         int totalLen = ipHeaderLen + tcpHeaderLen + payload.length;
 
         byte[] ip = new byte[ipHeaderLen];
-        ip[0] = 0x45; // IPv4, IHL=5
+        ip[0] = 0x45;
         ip[1] = 0x00;
         ip[2] = (byte) ((totalLen >> 8) & 0xff);
         ip[3] = (byte) (totalLen & 0xff);
         ip[4] = (byte) ((ipId >> 8) & 0xff);
         ip[5] = (byte) (ipId & 0xff);
-        ip[6] = 0x40; // Don't fragment
+        ip[6] = 0x40;
         ip[7] = 0x00;
-        ip[8] = 64;   // TTL
-        ip[9] = 6;    // TCP
+        ip[8] = 64;
+        ip[9] = 6;
         System.arraycopy(srcIp, 0, ip, 12, 4);
         System.arraycopy(dstIp, 0, ip, 16, 4);
         int ipCsum = checksum16(ip, 0, ip.length);
@@ -246,13 +225,12 @@ public class PcapEngine {
         tcp[3] = (byte) (dstPort & 0xff);
         writeIntBE(tcp, 4, seq);
         writeIntBE(tcp, 8, ack);
-        tcp[12] = 0x50; // Data offset = 5 (20 bytes)
+        tcp[12] = 0x50;
         tcp[13] = (byte) (flags & 0xff);
         tcp[14] = (byte) 0xfa;
-        tcp[15] = (byte) 0xf0; // Window 64240
+        tcp[15] = (byte) 0xf0;
         System.arraycopy(payload, 0, tcp, tcpHeaderLen, payload.length);
 
-        // Pseudo-header + TCP checksum (RFC 1071)
         ByteArrayOutputStream pseudo = new ByteArrayOutputStream();
         pseudo.write(srcIp);
         pseudo.write(dstIp);
@@ -270,7 +248,7 @@ public class PcapEngine {
         frame.write(ethDst);
         frame.write(ethSrc);
         frame.write(0x08);
-        frame.write(0x00); // IPv4
+        frame.write(0x00);
         frame.write(ip);
         frame.write(tcp);
         return frame.toByteArray();
@@ -304,10 +282,6 @@ public class PcapEngine {
         out.write(frame);
     }
 
-    // =========================================================================
-    // 2. LEITURA E ANALISE FORENSE DE ARQUIVO .PCAP (BLUE TEAM)
-    // =========================================================================
-
     public static String analyzePcapToJson(Path pcapFile, String sourceLabel) throws IOException {
         byte[] data = Files.readAllBytes(pcapFile);
         if (data.length < 24) {
@@ -329,13 +303,13 @@ public class PcapEngine {
 
         ByteBuffer bb = ByteBuffer.wrap(data).order(order);
         bb.position(20);
-        int linkType = bb.getInt(); // 1 = Ethernet, 0 = BSD Loopback
+        int linkType = bb.getInt();
 
         List<ParsedPacket> packets = new ArrayList<>();
         Map<String, Integer> protocolCounts = new LinkedHashMap<>();
         Map<String, Integer> hostPacketCounts = new LinkedHashMap<>();
         Map<String, Integer> conversationCounts = new LinkedHashMap<>();
-        Map<Integer, int[]> timelineBuckets = new LinkedHashMap<>(); // sec -> [packets, bytes]
+        Map<Integer, int[]> timelineBuckets = new LinkedHashMap<>();
         Map<String, Set<Integer>> synTargetsBySrc = new HashMap<>();
         Map<String, Set<String>> arpIpToMacs = new HashMap<>();
 
@@ -382,7 +356,6 @@ public class PcapEngine {
                 conversationCounts.merge(convKey, 1, Integer::sum);
             }
 
-            // Sinais para detectores Blue Team
             if ("HTTP".equals(p.protocol)) {
                 httpPlainFrames.add(p.frameNumber);
                 String lower = p.payloadPreview.toLowerCase(Locale.ROOT);
@@ -409,7 +382,6 @@ public class PcapEngine {
             }
         }
 
-        // Construir achados estruturados (separando observacao de hipotese)
         List<Finding> findings = new ArrayList<>();
         String fileName = pcapFile.getFileName().toString();
 
@@ -563,14 +535,14 @@ public class PcapEngine {
         int l3Offset = -1;
         int etherType = 0;
 
-        if (linkType == 1 && frame.length >= 14) { // Ethernet
+        if (linkType == 1 && frame.length >= 14) {
             etherType = ((frame[12] & 0xff) << 8) | (frame[13] & 0xff);
             l3Offset = 14;
-            if (etherType == 0x8100 && frame.length >= 18) { // VLAN 802.1Q
+            if (etherType == 0x8100 && frame.length >= 18) {
                 etherType = ((frame[16] & 0xff) << 8) | (frame[17] & 0xff);
                 l3Offset = 18;
             }
-        } else if (linkType == 0 && frame.length >= 4) { // BSD Loopback
+        } else if (linkType == 0 && frame.length >= 4) {
             int family = ByteBuffer.wrap(frame, 0, 4).order(ByteOrder.LITTLE_ENDIAN).getInt();
             if (family == 2) {
                 etherType = 0x0800;
@@ -666,10 +638,6 @@ public class PcapEngine {
         return p;
     }
 
-    // =========================================================================
-    // 3. INTERFACES DO SISTEMA E DESCOBERTA DE DISPOSITIVOS NA LAN (ARP)
-    // =========================================================================
-
     public static List<HostInterface> listSystemInterfaces() {
         List<HostInterface> list = new ArrayList<>();
         try {
@@ -735,7 +703,7 @@ public class PcapEngine {
             int a = Integer.parseInt(parts[0]);
             int b = Integer.parseInt(parts[1]);
             int d = Integer.parseInt(parts[3]);
-            if (d == 255) return false; // broadcast
+            if (d == 255) return false;
             return a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168);
         } catch (NumberFormatException e) {
             return false;
@@ -751,10 +719,6 @@ public class PcapEngine {
             return false;
         }
     }
-
-    // =========================================================================
-    // 4. SERIALIZACAO JSON DOS RESULTADOS
-    // =========================================================================
 
     private static String buildAnalysisJson(String fileName, String sourceLabel, List<ParsedPacket> packets,
                                             long totalBytes, double durationSec,
@@ -777,7 +741,6 @@ public class PcapEngine {
         sb.append(String.format(Locale.US, "\"durationSeconds\":%.3f", durationSec));
         sb.append("},");
 
-        // Protocols sorted desc
         List<Map.Entry<String, Integer>> protos = new ArrayList<>(protocolCounts.entrySet());
         protos.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
         sb.append("\"protocols\":[");
@@ -790,7 +753,6 @@ public class PcapEngine {
         }
         sb.append("],");
 
-        // Hosts sorted desc
         List<Map.Entry<String, Integer>> hosts = new ArrayList<>(hostPacketCounts.entrySet());
         hosts.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
         sb.append("\"hosts\":[");
@@ -801,7 +763,6 @@ public class PcapEngine {
         }
         sb.append("],");
 
-        // Conversations sorted desc
         List<Map.Entry<String, Integer>> convs = new ArrayList<>(conversationCounts.entrySet());
         convs.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
         sb.append("\"conversations\":[");
@@ -815,7 +776,6 @@ public class PcapEngine {
         }
         sb.append("],");
 
-        // Timeline buckets
         List<Integer> secs = new ArrayList<>(timelineBuckets.keySet());
         Collections.sort(secs);
         sb.append("\"timeline\":[");
@@ -830,7 +790,6 @@ public class PcapEngine {
         }
         sb.append("],");
 
-        // Findings
         sb.append("\"findings\":[");
         for (int i = 0; i < findings.size(); i++) {
             if (i > 0) sb.append(",");
@@ -852,7 +811,6 @@ public class PcapEngine {
         }
         sb.append("],");
 
-        // Packets preview (ate 150 frames para inspetor no browser)
         sb.append("\"packets\":[");
         int limit = Math.min(packets.size(), 150);
         for (int i = 0; i < limit; i++) {
@@ -908,10 +866,6 @@ public class PcapEngine {
         sb.append("]");
         return sb.toString();
     }
-
-    // =========================================================================
-    // UTILITARIOS DE BYTES E STRINGS
-    // =========================================================================
 
     private static void writeIntLE(ByteArrayOutputStream out, int v) {
         out.write(v & 0xff);
@@ -1043,3 +997,4 @@ public class PcapEngine {
         return sb.toString();
     }
 }
+

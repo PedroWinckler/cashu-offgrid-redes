@@ -24,22 +24,8 @@ import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.stream.Stream;
 
-/**
- * Trabalho de Redes de Computadores - Turma 02 (Faculdade FANS)
- * Prof. Jhones Sena | Autores: Julio Cesar e Pedro Winckler
- *
- * Servidor unificado em Java puro (zero dependencias externas):
- *  - Modulo 1 (Tema 5 - A Economia): Servidor Local Mint (Cashu Off-Grid)
- *  - Modulo 2 (#PAINEL_WSHARK): Gateway local-first para Wireshark MCP + motor PCAP real
- *
- * Como rodar:
- *   javac ServidorMintWeb.java PcapEngine.java WiresharkMcpBridge.java
- *   java ServidorMintWeb
- * Depois abra no navegador: http://127.0.0.1:8080
- */
 public class ServidorMintWeb {
 
-    // Classe que representa o Token (ficha digital) — mesma logica do artigo
     static class Token {
         String codigo;
         int valor;
@@ -49,12 +35,10 @@ public class ServidorMintWeb {
             this.valor = valor;
         }
 
-        // Transforma em texto simples para enviar por QR Code ou Bluetooth
         public String gerarTextoToken() {
             return "cashuA_" + valor + "BRL_" + codigo;
         }
 
-        // Reconstroi um Token a partir da string recebida via rede/QR Code
         public static Token deTexto(String texto) {
             if (texto == null) return null;
             String limpo = texto.trim();
@@ -72,7 +56,6 @@ public class ServidorMintWeb {
         }
     }
 
-    // Classe que representa o Servidor Local (Mint) rodando na rede local
     static class ServidorMint {
         ArrayList<String> tokensUsados = new ArrayList<>();
         int totalEmitidos = 0;
@@ -107,7 +90,7 @@ public class ServidorMintWeb {
         }
     }
 
-    private static final int MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MiB
+    private static final int MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
     private static final DateTimeFormatter FILE_TS = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneId.systemDefault());
 
     private static final ServidorMint servidor = new ServidorMint();
@@ -127,9 +110,6 @@ public class ServidorMintWeb {
 
         HttpServer http = HttpServer.create(new InetSocketAddress(host, porta), 0);
 
-        // =====================================================================
-        // ROTA PRINCIPAL (HTML UNIFICADO: TEMA 5 + #PAINEL_WSHARK)
-        // =====================================================================
         http.createContext("/", exchange -> {
             String caminho = exchange.getRequestURI().getPath();
             if (!"/".equals(caminho) && !"/index.html".equals(caminho)) {
@@ -150,9 +130,6 @@ public class ServidorMintWeb {
             }
         });
 
-        // =====================================================================
-        // ROTAS DO TEMA 5: SERVIDOR LOCAL MINT (CASHU OFF-GRID)
-        // =====================================================================
         http.createContext("/api/emitir", exchange -> {
             long inicio = System.nanoTime();
             int valor = 50;
@@ -240,11 +217,6 @@ public class ServidorMintWeb {
             enviarJson(exchange, 200, "{\"ok\":true}");
         });
 
-        // =====================================================================
-        // ROTAS DO #PAINEL_WSHARK (OBSERVATORIO DE REDE + WIRESHARK MCP)
-        // =====================================================================
-
-        // 1. Diagnostico de saude do Wireshark MCP e motor PCAP
         http.createContext("/api/wshark/health", exchange -> {
             boolean connected = mcpBridge.tryConnect();
             boolean canLiveCapture = connected && mcpBridge.hasTool("wireshark_capture");
@@ -265,7 +237,6 @@ public class ServidorMintWeb {
             enviarJson(exchange, 200, json);
         });
 
-        // 2. Interfaces de rede do sistema + MCP
         http.createContext("/api/wshark/interfaces", exchange -> {
             List<PcapEngine.HostInterface> osIfaces = PcapEngine.listSystemInterfaces();
             String mcpRaw = null;
@@ -280,7 +251,6 @@ public class ServidorMintWeb {
             enviarJson(exchange, 200, json);
         });
 
-        // 3. Listar capturas ja salvas em data/captures/
         http.createContext("/api/wshark/captures", exchange -> {
             String path = exchange.getRequestURI().getPath();
             if ("/api/wshark/captures/download".equals(path)) {
@@ -306,7 +276,6 @@ public class ServidorMintWeb {
             enviarJson(exchange, 200, sb.toString());
         });
 
-        // 4. Exportar o trafego real do Mint Cashu em .pcap e analisar no painel
         http.createContext("/api/wshark/capture-mint", exchange -> {
             List<PcapEngine.MintPacketRecord> snapshot;
             synchronized (mintTrafficLog) {
@@ -330,7 +299,6 @@ public class ServidorMintWeb {
             enviarJson(exchange, 200, analysisJson);
         });
 
-        // 5. Upload de arquivo .pcap / .pcapng / .cap para analise
         http.createContext("/api/wshark/upload", exchange -> {
             if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
                 enviarJson(exchange, 405, "{\"ok\":false,\"error\":\"Use POST para enviar uma captura.\"}");
@@ -369,7 +337,6 @@ public class ServidorMintWeb {
             }
         });
 
-        // 6. Analisar uma captura ja salva em data/captures/
         http.createContext("/api/wshark/analyze-existing", exchange -> {
             String file = obterParametro(exchange, "file");
             Path target = resolveSafeCapture(file);
@@ -386,7 +353,6 @@ public class ServidorMintWeb {
             }
         });
 
-        // 7. Observar dispositivos na LAN via tabela ARP do SO (exige consent=true)
         http.createContext("/api/wshark/lan-devices", exchange -> {
             String consent = obterParametro(exchange, "consent");
             if (!"true".equalsIgnoreCase(consent)) {
@@ -416,7 +382,6 @@ public class ServidorMintWeb {
             enviarJson(exchange, 200, sb.toString());
         });
 
-        // 8. Captura ao vivo real via Wireshark MCP (wireshark_capture)
         http.createContext("/api/wshark/live-capture", exchange -> {
             String consent = obterParametro(exchange, "consent");
             if (!"true".equalsIgnoreCase(consent)) {
@@ -500,7 +465,6 @@ public class ServidorMintWeb {
             String dstIp = local != null && local.getAddress() != null ? local.getAddress().getHostAddress() : "192.168.1.10";
             int dstPort = local != null ? local.getPort() : 8080;
 
-            // Mapeia loopback para IPs didaticos da LAN apenas se necessario? Mantemos o IP real observado!
             if ("0:0:0:0:0:0:0:1".equals(srcIp) || "::1".equals(srcIp)) srcIp = "127.0.0.1";
             if ("0:0:0:0:0:0:0:1".equals(dstIp) || "::1".equals(dstIp)) dstIp = "127.0.0.1";
 
@@ -600,3 +564,4 @@ public class ServidorMintWeb {
         return PcapEngine.esc(s);
     }
 }
+

@@ -358,7 +358,6 @@
   .step-tag { background: var(--panel); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; }
   .step-tag b { color: var(--text); }
 
-  /* Estilos especificos do #PAINEL_WSHARK */
   .ws-hero {
     display: flex;
     flex-wrap: wrap;
@@ -474,7 +473,6 @@
     font-size: 12px;
   }
 
-  /* Gaveta Forense de Evidencias (Evidence Drawer) */
   .drawer-backdrop {
     display: none;
     position: fixed;
@@ -566,9 +564,6 @@
   Modo Preview Local (arquivo aberto direto via file://). Para gerar capturas <b>.pcap reais</b> e conectar ao <b>Wireshark MCP</b>, execute <code>javac ServidorMintWeb.java PcapEngine.java WiresharkMcpBridge.java</code> e <code>java ServidorMintWeb</code> e abra <code>http://127.0.0.1:8080</code>.
 </div>
 
-<!-- ====================================================================== -->
-<!-- ABA 1: TEMA 5 — ECONOMIA OFF-GRID (CASHU MINT)                         -->
-<!-- ====================================================================== -->
 <div class="tab-panel active" id="panel-cashu">
   <div class="steps-bar">
     <div class="step-tag"><b>1. Emissão:</b> Alice online no Wi-Fi emite R$ 50,00</div>
@@ -579,7 +574,6 @@
   </div>
 
   <main class="grid">
-    <!-- COLUNA 1: ALICE -->
     <section class="card alice">
       <div class="card-header">
         <div>
@@ -617,7 +611,6 @@
       </div>
     </section>
 
-    <!-- COLUNA 2: SERVIDOR LOCAL (MINT) -->
     <section class="card mint">
       <div class="card-header">
         <div>
@@ -655,7 +648,6 @@
       <button class="btn-violet" onclick="irEAnalisarMint()">Auditar tráfego do Mint no #PAINEL_WSHARK →</button>
     </section>
 
-    <!-- COLUNA 3: BOB -->
     <section class="card bob">
       <div class="card-header">
         <div>
@@ -691,9 +683,6 @@
   </main>
 </div>
 
-<!-- ====================================================================== -->
-<!-- ABA 2: #PAINEL_WSHARK — OBSERVATORIO DE REDE & WIRESHARK MCP           -->
-<!-- ====================================================================== -->
 <div class="tab-panel" id="panel-wshark">
   <div class="wshark-wrap">
 
@@ -715,7 +704,6 @@
 
     <div class="alert-box" id="ws-alert"></div>
 
-    <!-- CONTROLES DE REDE LOCAL (COM CONSENTIMENTO OBRIGATORIO) -->
     <section class="card ws-green">
       <div class="card-header">
         <div>
@@ -740,7 +728,6 @@
       </div>
     </section>
 
-    <!-- 4 METRICAS PRINCIPAIS (ESTADO LIMPO ATE ANALISAR) -->
     <section class="wshark-metrics">
       <div class="ws-kpi">
         <span class="kpi-lbl">PACOTES OBSERVADOS</span>
@@ -764,7 +751,6 @@
       </div>
     </section>
 
-    <!-- LINHA 1: FLUXO TEMPORAL + PROTOCOLOS -->
     <section class="wshark-two">
       <article class="card ws-blue">
         <div class="card-header">
@@ -792,7 +778,6 @@
       </article>
     </section>
 
-    <!-- LINHA 2: TOPOLOGIA + ACHADOS BLUE TEAM -->
     <section class="wshark-equal">
       <article class="card ws-blue">
         <div class="card-header">
@@ -825,7 +810,6 @@
       </article>
     </section>
 
-    <!-- LINHA 3: INSPETOR DE PACOTES -->
     <section class="card">
       <div class="card-header">
         <div>
@@ -861,7 +845,6 @@
   </div>
 </div>
 
-<!-- MODAL QR CODE OFFLINE (TEMA 5) -->
 <div class="modal-backdrop" id="qr-modal">
   <div class="modal">
     <h3 style="margin:0;font-size:16px">Troca Offline P2P (QR Code / Bluetooth)</h3>
@@ -878,7 +861,6 @@
   </div>
 </div>
 
-<!-- MODAL CAPTURA AO VIVO VIA WIRESHARK MCP -->
 <div class="modal-backdrop" id="live-modal">
   <div class="modal" style="text-align:left">
     <h3 style="margin:0;font-size:16px">Captura ao Vivo via Wireshark MCP</h3>
@@ -908,7 +890,6 @@
   </div>
 </div>
 
-<!-- GAVETA FORENSE DE EVIDENCIAS (EVIDENCE DRAWER) -->
 <div class="drawer-backdrop" id="drawer-backdrop" onclick="fecharDrawer()"></div>
 <aside class="evidence-drawer" id="evidence-drawer" aria-hidden="true">
   <div class="card-header">
@@ -1106,8 +1087,6 @@
     }
   }
 
-  // ==================== FLUXO CASHU (TEMA 5) ====================
-
   async function emitirParaAlice() {
     if (!estado.rede.alice) {
       mostrarAlerta('alice', 'off', 'Alice está OFFLINE! Conecte ao Wi-Fi local para emitir fichas no Mint.');
@@ -1278,8 +1257,6 @@
       }).join('');
     }
   }
-
-  // ==================== MODULO #PAINEL_WSHARK ====================
 
   async function atualizarHealthWshark() {
     try {
@@ -1677,7 +1654,7 @@
         if (on) rects += `<rect x="${c * 8}" y="${r * 8}" width="8" height="8" fill="#0f172a"/>`;
       }
     }
-    return `<svg width="168" height="168" viewBox="0 0 ${size * 8} ${size * 8}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+    return `<svg width="168" height="168" viewBox="0 0 ${size * 8} ${size * 8}" xmlns="http:
   }
 
   (async function init() {
@@ -1705,3 +1682,4 @@
 </script>
 </body>
 </html>
+

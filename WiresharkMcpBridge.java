@@ -17,16 +17,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Cliente MCP (Model Context Protocol - JSON-RPC 2.0 sobre stdio) em Java puro
- * para integracao com o servidor Wireshark MCP (https://github.com/bx33661/Wireshark-MCP).
- *
- * - Auto-detecta binarios do Wireshark no Windows (C:\Program Files\Wireshark)
- * - Define WIRESHARK_MCP_ALLOWED_DIRS apontando exclusivamente para data/captures/
- * - Degrada de forma segura caso wireshark-mcp nao esteja instalado na maquina
- *
- * Autores: Julio Cesar e Pedro Winckler (#PAINEL_WSHARK + Tema 5)
- */
 public class WiresharkMcpBridge {
 
     private final Path allowedCapturesDir;
@@ -88,7 +78,6 @@ public class WiresharkMcpBridge {
             stdin = new BufferedWriter(new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
             stdout = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
 
-            // 1. Handshake MCP: initialize
             String initResp = sendRequest("initialize",
                     "{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"painel-wshark-tema5\",\"version\":\"1.0.0\"}}");
             if (initResp == null) {
@@ -97,10 +86,8 @@ public class WiresharkMcpBridge {
                 return false;
             }
 
-            // 2. Notification: notifications/initialized
             sendNotification("notifications/initialized", "{}");
 
-            // 3. Descobrir ferramentas disponiveis (tools/list)
             String toolsResp = sendRequest("tools/list", "{}");
             advertisedTools.clear();
             if (toolsResp != null) {
@@ -167,7 +154,6 @@ public class WiresharkMcpBridge {
         stdin.newLine();
         stdin.flush();
 
-        // Aguarda resposta JSON-RPC correspondente ao id
         long deadline = System.currentTimeMillis() + 12_000L;
         while (System.currentTimeMillis() < deadline) {
             if (!process.isAlive()) return null;
@@ -236,3 +222,4 @@ public class WiresharkMcpBridge {
         advertisedTools.clear();
     }
 }
+
